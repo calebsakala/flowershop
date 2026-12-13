@@ -425,6 +425,11 @@ def argv():
     return sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 
 
+def aim(ob, direction):
+    """Point a light so that it shines along `direction`."""
+    ob.rotation_euler = Vector(direction).to_track_quat('-Z', 'Y').to_euler()
+
+
 def setup_scene(res_x, res_y, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -441,16 +446,18 @@ def setup_scene(res_x, res_y, samples):
     world = bpy.data.worlds.new('w')
     world.node_tree.nodes['Background'].inputs['Strength'].default_value = float(os.environ.get('AMB', 0.12))
     sc.world = world
-    # key light from the upper left, matching the bouquet's drop shadows
+    # The flowers are seen from above, and that view is the bouquet seen from
+    # the front: +Y is up, +Z is toward the viewer. The key light comes from
+    # the upper left and a little in front, matching the bouquet's drop shadows.
     sun = bpy.data.objects.new('key', bpy.data.lights.new('key', 'SUN'))
     sun.data.energy = 3.6
     sun.data.angle = rad(40)  # a big soft source, like window light
-    sun.rotation_euler = (rad(48), rad(-26), rad(-30))
+    aim(sun, (0.5, -0.55, -0.67))
     sc.collection.objects.link(sun)
-    rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'SUN'))  # low back light through the petals
+    rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'SUN'))  # back light through the petals
     rim.data.energy = 1.6
     rim.data.angle = rad(25)
-    rim.rotation_euler = (rad(-70), rad(20), rad(150))
+    aim(rim, (-0.45, -0.5, 0.74))
     sc.collection.objects.link(rim)
     fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA'))
     fill.data.energy = 22
@@ -930,14 +937,14 @@ def orient(verts, pos, normal, spin=0.0):
 def hydrangea(rnd, o):
     """A mophead: a loose, lumpy dome of overlapping four-sepalled florets."""
     P = Parts()
-    n = 84
+    n = 132
     lump = [(rnd.uniform(0, TAU), rnd.uniform(0, TAU), rnd.uniform(1.5, 3.5)) for _ in range(3)]
     # the shaded inside of the head, seen in the gaps between florets
-    sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.5)), 0.8, (1, 1, 0.9), 24, 12)
+    sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.5)), 0.74, (1, 1, 0.9), 24, 12)
     bead = hsl(80, 22, 62)
     for i in range(n):
         # Fibonacci points over a cap of the sphere
-        z = 1 - (i + 0.5) / n * (1 - math.cos(rad(84)))
+        z = 1 - (i + 0.5) / n * (1 - math.cos(rad(122)))
         rr = math.sqrt(max(0.0, 1 - z * z))
         a = i * GOLDEN + rnd.uniform(-0.12, 0.12)
         nrm = Vector((rr * math.cos(a), rr * math.sin(a), z))
