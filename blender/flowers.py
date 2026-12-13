@@ -940,7 +940,7 @@ def hydrangea(rnd, o):
     n = 132
     lump = [(rnd.uniform(0, TAU), rnd.uniform(0, TAU), rnd.uniform(1.5, 3.5)) for _ in range(3)]
     # the shaded inside of the head, seen in the gaps between florets
-    sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.5)), 0.74, (1, 1, 0.9), 24, 12)
+    sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.12)), 0.74, (1, 1, 0.9), 24, 12)
     bead = hsl(80, 22, 62)
     for i in range(n):
         # Fibonacci points over a cap of the sphere
@@ -949,7 +949,7 @@ def hydrangea(rnd, o):
         a = i * GOLDEN + rnd.uniform(-0.12, 0.12)
         nrm = Vector((rr * math.cos(a), rr * math.sin(a), z))
         R = 0.9 + sum(0.035 * math.sin(f * a + p1) * math.sin(f * z * 2 + p2) for p1, p2, f in lump) + rnd.uniform(-0.05, 0.05)
-        pos = nrm * R + Vector((0, 0, -0.5))
+        pos = nrm * R + Vector((0, 0, -0.12))
         face = (nrm + Vector((rnd.uniform(-0.17, 0.17), rnd.uniform(-0.17, 0.17), rnd.uniform(0.0, 0.2)))).normalized()
         k = rnd.uniform(0.7, 1.0)
         size = rnd.uniform(0.21, 0.27)
