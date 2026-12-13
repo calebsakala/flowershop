@@ -526,10 +526,40 @@
     rose: { fn: rose, r: [40, 50], name: 'spray roses' },
   };
 
+  // ---------- rendered (Blender) heads ----------
+  // Neutral renders from blender/rose.py, recoloured here with a gradient map:
+  // the render's brightness picks a colour from deep shadow to pale highlight.
+  const RENDERED = { rose: { variants: 6, size: 2.25 } };
+  const hslRgb = (c) => {
+    const h = c[0] / 360, s = c[1] / 100, l = c[2] / 100;
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = (t) => {
+      t = (t + 1) % 1;
+      return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+  };
+  function tintFilter(id, c) {
+    const light = c[2] > 70;
+    const stops = [
+      adj(c, -10, 14, light ? -48 : -38),
+      adj(c, -6, 10, light ? -30 : -24),
+      adj(c, -2, 6, light ? -14 : -10),
+      adj(c, 0, 0, 0),
+      adj(c, 4, -10, light ? 6 : 14),
+    ].map(hslRgb);
+    const tv = (k) => stops.map((rgb) => n1(rgb[k] * 100) / 100).join(' ');
+    return `<filter id="${id}" color-interpolation-filters="sRGB">` +
+      `<feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>` +
+      `<feComponentTransfer><feFuncR type="table" tableValues="${tv(0)}"/><feFuncG type="table" tableValues="${tv(1)}"/><feFuncB type="table" tableValues="${tv(2)}"/></feComponentTransfer>` +
+      `</filter>`;
+  }
+
   // ---------- composition ----------
   const W = 800, H = 1000, TX = 400, TY = 775;
 
-  function render(code) {
+  function render(code, opts) {
+    opts = opts || {};
     const rng = makeRng('bouquet:' + code);
     const uid = 'b' + xmur3(code)().toString(36);
     const ctx = makeCtx(uid + 'g');
@@ -599,6 +629,7 @@
     };
 
     let back = '', stems = '', mid = '', front = '', shadows = '';
+    const tints = {};
 
     // foliage sprays behind everything
     const sprayCount = rng.int(7, 9);
@@ -655,9 +686,25 @@
       const tilt = clamp(Math.hypot(h.x - TX, h.y - (TY - 330)) / 330, 0, 1);
       const squash = h.t.side ? 1 : 1 - tilt * 0.2;
       front += `<ellipse cx="${n1(h.x + 5)}" cy="${n1(h.y + 12)}" rx="${n1(h.r * 0.96)}" ry="${n1(h.r * 0.92)}" fill="${sh}" filter="url(#${uid}soft)"/>`;
-      front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang)}) scale(1,${n1(squash)})">` +
-        (h.t.side ? '' : `<g transform="rotate(${n1(rng.range(0, 360))})">`) +
-        h.t.fn(ctx, rng, h.r, c) + (h.t.side ? '' : '</g>') + `</g>`;
+      const spin = h.t.side ? 0 : rng.range(0, 360);
+      // always draw the SVG head: it keeps the random sequence (and so the
+      // rest of the bouquet) identical whether or not renders are used
+      const drawn = h.t.fn(ctx, rng, h.r, c);
+      const R = opts.rendered && RENDERED[h.key];
+      if (R) {
+        const key = c.map(Math.round).join(',');
+        if (!tints[key]) {
+          tints[key] = uid + 't' + Object.keys(tints).length;
+          ctx.defs.push(tintFilter(tints[key], c));
+        }
+        const sz = h.r * R.size, v = xmur3(code + h.x + h.y)() % R.variants;
+        // lighting is baked into the render, so keep it nearly upright
+        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang * 0.4)}) scale(1,${n1(squash)})">` +
+          `<image href="${Bouquet.assetBase}${h.key}-${v}.webp" x="${n1(-sz / 2)}" y="${n1(-sz / 2)}" width="${n1(sz)}" height="${n1(sz)}" filter="url(#${tints[key]})"/></g>`;
+      } else {
+        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang)}) scale(1,${n1(squash)})">` +
+          (h.t.side ? drawn : `<g transform="rotate(${n1(spin)})">${drawn}</g>`) + `</g>`;
+      }
     }
 
     const ribbon = `<g transform="translate(${TX},${TY})">${bow(ctx, rng, adj(pal.ribbon, rng.jit(0, 8), 0, 0))}</g>`;
@@ -688,5 +735,6 @@
     return { svg, bg: pal.bg, dark: !!pal.dark, names, palette: pal.name };
   }
 
-  global.Bouquet = { render };
+  const Bouquet = { render, assetBase: '/assets/' };
+  global.Bouquet = Bouquet;
 })(typeof window !== 'undefined' ? window : globalThis);

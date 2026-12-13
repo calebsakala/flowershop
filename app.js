@@ -15,8 +15,11 @@
     return out;
   }
 
+  // ?3d swaps in the Blender-rendered flower heads (assets/, see blender/)
+  const rendered = new URLSearchParams(location.search).has('3d');
+
   function show(target, code) {
-    const b = Bouquet.render(code);
+    const b = Bouquet.render(code, { rendered });
     target.innerHTML = b.svg;
     // restart the entrance animation
     target.style.animation = 'none';
