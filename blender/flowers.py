@@ -1223,11 +1223,12 @@ def orchid(rnd, o):
     P = Parts()
     up = math.pi  # the dorsal sepal points up the image
     for k, a in enumerate((0, 2.2, -2.2)):
-        petal(P.tint, rnd, 0.95, 0.3, shape='obovate', round_top=0.3, tilt=rad(84), bend=rad(-6),
-              cup=0.3, ruffle=0.01, r0=0.05, phi=up + a, nu=10, nv=12)
+        petal(P.tint, rnd, 1.0, 0.3, shape='obovate', round_top=0.3, tilt=rad(84), bend=rad(-6),
+              cup=0.3, ruffle=0.01, r0=0.05, phi=up + a, nu=10, nv=12, shade=veined(0.08, 0.55))
     for a in (1.15, -1.15):
-        petal(P.tint, rnd, 0.92, 0.62, shape='round', round_top=0.4, tilt=rad(82), bend=rad(-4),
-              cup=0.25, ruffle=0.02, r0=0.04, lift=0.02, phi=up + a, nu=14, nv=12)
+        petal(P.tint, rnd, 0.92, 0.48, shape='round', round_top=0.4, tilt=rad(80), bend=rad(6),
+              cup=0.22, ruffle=0.03, r0=0.04, lift=0.02, phi=up + a + rnd.uniform(-0.06, 0.06), nu=14, nv=12,
+              shade=veined(0.07, 0.6))
     lip = lambda u, v, s: 0.3 + 0.3 * v
     petal(P.tint, rnd, 0.36, 0.15, shape='obovate', tilt=rad(70), bend=rad(30), cup=0.9,
           r0=0.03, lift=0.06, phi=0.0, shade=lip, nu=10, nv=10)
