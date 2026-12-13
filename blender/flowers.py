@@ -26,7 +26,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'assets')
+OUT = os.environ.get('OUT_DIR') or os.path.join(HERE, '..', 'assets')
 PREVIEW = bool(os.environ.get('PREVIEW'))
 TAU = math.tau
 GOLDEN = math.radians(137.508)

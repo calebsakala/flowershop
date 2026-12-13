@@ -709,6 +709,19 @@
     return best;
   }
 
+  // florist's paper for each palette: pairs of [outer sheet, inner tissue]
+  const WRAPS = {
+    blush: [[[36, 30, 90], [350, 55, 88]], [[30, 36, 66], [350, 45, 90]]],
+    sunset: [[[30, 38, 66], [18, 70, 86]], [[40, 30, 92], [12, 60, 82]]],
+    meadow: [[[90, 12, 92], [216, 35, 88]], [[30, 34, 68], [266, 30, 88]]],
+    jewel: [[[340, 12, 18], [346, 35, 72]], [[30, 30, 62], [340, 25, 86]]],
+    citrus: [[[32, 40, 66], [50, 80, 88]], [[45, 30, 94], [30, 80, 84]]],
+    orchard: [[[28, 35, 64], [100, 20, 86]], [[36, 30, 92], [18, 50, 86]]],
+    frost: [[[210, 15, 96], [214, 35, 88]], [[200, 10, 70], [276, 25, 90]]],
+    midnight: [[[222, 30, 22], [42, 45, 86]], [[240, 10, 12], [340, 35, 84]]],
+  };
+  const SPRIG = { w: 3 / 5, h: 5.4 / 5, top: 5.3 / 5, variants: 3 }; // see blender/wrap.py
+
   // ---------- composition ----------
   const W = 800, H = 1000, TX = 400, TY = 775;
 
@@ -716,21 +729,29 @@
     opts = opts || {};
     // the image(s) for a rendered head, centred on 0,0
     const tints = {};
+    const tintId = (c) => {
+      const ck = c.map(Math.round).join(',');
+      if (!tints[ck]) {
+        tints[ck] = uid + 't' + Object.keys(tints).length;
+        ctx.defs.push(tintFilter(tints[ck], c));
+      }
+      return tints[ck];
+    };
+    const img = (name, at, c) => `<image href="${Bouquet.assetBase}${name}.webp" ${at}${c ? ` filter="url(#${tintId(c)})"` : ''}/>`;
+    // a greenery sprig grows from 0,0 straight up, length L
+    const sprig = (kind, L, salt, c) => {
+      const v = xmur3(code + salt)() % SPRIG.variants;
+      const at = `x="${n1((-L * SPRIG.w) / 2)}" y="${n1(-L * SPRIG.top)}" width="${n1(L * SPRIG.w)}" height="${n1(L * SPRIG.h)}"`;
+      return (c ? img(`sprig-${kind}-${v}`, at, c) : '') + img(`sprig-${kind}-${v}-k`, at);
+    };
     const renderedHead = (key, r, c, salt) => {
       const R = opts.rendered && RENDERED[key];
       if (!R) return null;
       const w = r * R.w, h = r * (R.h || R.w), v = xmur3(code + salt)() % R.v;
       const at = `x="${n1(-w / 2)}" y="${n1(-h / 2)}" width="${n1(w)}" height="${n1(h)}"`;
       let s = '';
-      if (R.tint) {
-        const ck = c.map(Math.round).join(',');
-        if (!tints[ck]) {
-          tints[ck] = uid + 't' + Object.keys(tints).length;
-          ctx.defs.push(tintFilter(tints[ck], c));
-        }
-        s += `<image href="${Bouquet.assetBase}${key}-${v}.webp" ${at} filter="url(#${tints[ck]})"/>`;
-      }
-      if (R.keep) s += `<image href="${Bouquet.assetBase}${key}-${v}-k.webp" ${at}/>`;
+      if (R.tint) s += img(`${key}-${v}`, at, c);
+      if (R.keep) s += img(`${key}-${v}-k`, at);
       return { svg: s, side: !!R.side };
     };
     const rng = makeRng('bouquet:' + code);
@@ -845,18 +866,22 @@
     for (let i = 0; i < sprayCount; i++) {
       const th = -66 + (132 * (i + rng.range(0.2, 0.8))) / sprayCount;
       const L = Math.min(dome(th * 0.75) + rng.range(-20, 70), 350 / Math.max(0.2, Math.abs(Math.sin(th * DEG))));
-      back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${branch(ctx, rng, L, foliageKinds[i % foliageKinds.length], pal.greens)}</g></g>`;
+      const kind = foliageKinds[i % foliageKinds.length];
+      const drawn = branch(ctx, rng, L, kind, pal.greens); // always drawn: keeps the random sequence stable
+      back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig(kind, L, 'f' + i) : drawn}</g></g>`;
     }
     // filler
     if (filler === 'breath' || filler === 'both')
       for (let i = 0, n = rng.int(4, 6); i < n; i++) {
         const th = rng.range(-56, 56);
-        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${babysBreath(ctx, rng, dome(th * 0.8) + rng.range(0, 60))}</g></g>`;
+        const L = dome(th * 0.8) + rng.range(0, 60), drawn = babysBreath(ctx, rng, L);
+        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig('breath', L * 1.05, 'b' + i) : drawn}</g></g>`;
       }
     if (filler === 'berries' || filler === 'both')
       for (let i = 0, n = rng.int(3, 5); i < n; i++) {
         const th = rng.range(-54, 54);
-        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${berries(ctx, rng, dome(th * 0.8) + rng.range(-30, 40), pal.berry)}</g></g>`;
+        const L = dome(th * 0.8) + rng.range(-30, 40), drawn = berries(ctx, rng, L, pal.berry);
+        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig('berries', L, 'y' + i, pal.berry) : drawn}</g></g>`;
       }
 
     // stems
@@ -865,9 +890,13 @@
     for (const s of spikes) {
       s.x = TX + Math.sin(s.th * DEG) * s.l;
       s.y = TY - Math.cos(s.th * DEG) * s.l;
-      stems += stemSvg(stemPath(s), 5, stemGreen);
+      const d = stemPath(s);
+      stems += stemSvg(opts.rendered ? d.replace(/T.*$/, '') : d, 5, stemGreen);
     }
-    for (const h of heads) stems += stemSvg(stemPath(h), h.r > 60 ? 8.5 : 6.5, adj(stemGreen, rng.jit(0, 10), 0, rng.jit(0, 4)));
+    for (const h of heads) {
+      const d = stemPath(h);
+      stems += stemSvg(opts.rendered ? d.replace(/T.*$/, '') : d, h.r > 60 ? 8.5 : 6.5, adj(stemGreen, rng.jit(0, 10), 0, rng.jit(0, 4)));
+    }
 
     // spires
     for (const s of spikes) {
@@ -889,7 +918,9 @@
     for (let i = 0; i < collar; i++) {
       const th = -72 + (144 * (i + rng.range(0.25, 0.75))) / collar;
       const len = rng.range(210, 270) * (1 - 0.15 * Math.abs(th) / 72);
-      mid += `<g class="sway"><g transform="translate(${TX},${n1(TY - 10)}) rotate(${n1(th)})">${bigLeaf(ctx, rng, len, adj(rng.pick(pal.greens), rng.jit(0, 8), 0, rng.jit(0, 4)))}</g></g>`;
+      const leaf = bigLeaf(ctx, rng, len, adj(rng.pick(pal.greens), rng.jit(0, 8), 0, rng.jit(0, 4)));
+      // with the paper wrap rendered, the flat leaf collar isn't needed
+      if (!opts.rendered) mid += `<g class="sway"><g transform="translate(${TX},${n1(TY - 10)}) rotate(${n1(th)})">${leaf}</g></g>`;
     }
 
     // blooms: farther (higher) first, heroes drawn over their neighbours
@@ -916,7 +947,21 @@
       front += '</g>';
     }
 
-    const ribbon = `<g class="ribbon" transform="translate(${TX},${TY})">${bow(ctx, rng, adj(pal.ribbon, rng.jit(0, 8), 0, 0))}</g>`;
+    const ribbonColor = adj(pal.ribbon, rng.jit(0, 8), 0, 0);
+    const bowSvg = bow(ctx, rng, ribbonColor);
+    let ribbon = `<g class="ribbon" transform="translate(${TX},${TY})">${bowSvg}</g>`;
+    // the florist's wrap (blender/wrap.py): full-canvas layers around the flowers
+    let wrapBack = '', wrapFront = '';
+    if (opts.rendered) {
+      const wr = makeRng('wrap:' + code); // its own randomness: the layout stays the same
+      const [outer, inner] = wr.pick(WRAPS[pal.name] || WRAPS.blush);
+      const v = wr.int(0, 2);
+      const full = `x="0" y="0" width="${W}" height="${H}"`;
+      wrapBack = `<g class="wrap">${img(`wrap-back-${v}`, full, outer)}${img(`wrap-inner-${v}`, full, inner)}</g>`;
+      wrapFront = `<g class="wrap">${img(`wrap-stems-${v}`, full)}${img(`wrap-front-${v}`, full, outer)}</g>`;
+      // the bow's box is kept so the note can unfold from it
+      ribbon = `<g class="ribbon">${img(`wrap-ribbon-${v}`, full, ribbonColor)}<rect class="bowbox" x="290" y="718" width="220" height="95" fill="none"/></g>`;
+    }
 
     const names = v2 ? heroKeys.concat(secondKeys).map((k) => KINDS[k].name)
       : heroKeys.map((k) => HEROES[k].name).concat(secondKeys.map((k) => SECOND[k].name));
@@ -942,7 +987,8 @@
       `</defs>` +
       `<rect width="${W}" height="${H}" fill="url(#${uid}glow)"/>` +
       `<ellipse cx="${TX + 14}" cy="${TY - 300}" rx="270" ry="250" fill="${pal.dark ? 'rgba(0,0,0,.4)' : 'rgba(90,60,40,.16)'}" filter="url(#${uid}big)"/>` +
-      `<g filter="url(#${uid}hand)">${back}${stems}${mid}${front}${ribbon}</g>` +
+      // hand-drawn wobble only for the SVG flowers; renders stay crisp
+      `<g${opts.rendered ? '' : ` filter="url(#${uid}hand)"`}>${wrapBack}${back}${stems}${mid}${wrapFront}${front}${ribbon}</g>` +
       `<rect width="${W}" height="${H}" filter="url(#${uid}grain)" opacity="${pal.dark ? 0.35 : 0.5}" style="mix-blend-mode:${pal.dark ? 'overlay' : 'multiply'}" pointer-events="none" mask="url(#${uid}m)"/>` +
       `</svg>`;
 

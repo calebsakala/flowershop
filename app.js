@@ -83,7 +83,7 @@
   function unravel(stage, b, words) {
     const svg = stage.querySelector('svg');
     const ribbon = svg.querySelector('.ribbon');
-    const from = ribbon.getBoundingClientRect();
+    const from = (ribbon.querySelector('.bowbox') || ribbon).getBoundingClientRect();
     const quick = still();
 
     // a painted memory of these exact flowers, behind the paper
@@ -126,6 +126,13 @@
         );
       });
       ribbon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 450, fill: 'forwards' });
+      // the paper wrap loosens and falls away
+      svg.querySelectorAll('.wrap').forEach((el, i) => {
+        el.style.transformBox = 'view-box';
+        el.style.transformOrigin = '400px 775px';
+        el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${1.12 + i * 0.06}) translateY(${40 + i * 30}px)`, opacity: 0 }],
+          { duration: 1000, delay: 250 + i * 120, easing: 'cubic-bezier(.4,0,.7,.5)', fill: 'forwards' });
+      });
       svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 800, fill: 'forwards' });
     }
 
