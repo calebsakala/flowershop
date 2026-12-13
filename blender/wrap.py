@@ -50,13 +50,16 @@ def radius_at(z, rw, flare, below):
 
 
 def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
-          pleats=7, amp=0.12, crinkle=0.03, curl=0.35, nu=90, nv=46, shade=0.9):
+          pleats=7, amp=0.12, crinkle=0.03, curl=0.35, nu=120, nv=60, shade=0.9, crease=0.03):
     """A sheet of paper wrapped around the bouquet from angle a0 to a1 (radians).
 
     `top(a)` gives the height of the top edge at angle a. Pleats are soft
     radial folds that deepen toward the top; the top edge curls outward.
+    `crease` adds the sharp folds paper keeps once it has been handled: a few
+    long ones fanning up from the tie and short ones across them.
     """
     ph = [rnd.uniform(0, TAU) for _ in range(4)]
+    ck = [(rnd.uniform(5, 11), rnd.uniform(-2.5, 2.5), rnd.uniform(0, TAU), rnd.uniform(0.5, 1.0)) for _ in range(3)]
     rows = []
     for j in range(nv + 1):
         t = j / nv
@@ -70,6 +73,10 @@ def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
             r = radius_at(z, rw, flare, below)
             r += amp * h ** 1.3 * (math.sin(pleats * a + ph[0]) + 0.35 * math.sin(2.3 * pleats * a + ph[1]))
             r += crinkle * (math.sin(a * 37 + z * 9 + ph[2]) * math.sin(z * 23 - a * 11 + ph[3]))
+            # |sin| has a sharp valley: a fold line. Strongest near the tie, where the paper is gathered
+            gather = 0.45 + 0.55 * math.exp(-abs(z) * 1.1)
+            for fa, fz, fp, fk in ck:
+                r += crease * fk * gather * (abs(math.sin(a * fa + z * fz + fp)) ** 0.7 - 0.64)
             r += curl * max(0.0, t - 0.86) ** 2 * 30  # the edge rolls outward
             zz = z - curl * max(0.0, t - 0.9) ** 2 * 8  # ...and droops a little
             row.append(bm.verts.new((r * math.cos(a), r * math.sin(a), zz)))
@@ -84,21 +91,39 @@ def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
                 loop[col] = (m, m, m, 1)
 
 
-def strip(bm, pts, widths, normal_fn, col=1.0):
-    """A ribbon: a flat strip along pts, `widths` across, facing normal_fn(k)."""
+def strip(bm, pts, widths, normal_fn, col=1.0, nw=8, arch=0.07, pleat=None):
+    """A ribbon: a strip along pts, `widths` across, facing normal_fn(k).
+
+    It arches slightly across its width, as satin does, and gathers into
+    pleats where pleat(t) (0..1 along the strip) says it is pinched.
+    """
     rows = []
     n = len(pts)
+    dist = [0.0]
+    for k in range(1, n):
+        dist.append(dist[-1] + (pts[k] - pts[k - 1]).length)
     for k, p in enumerate(pts):
         tg = (pts[min(n - 1, k + 1)] - pts[max(0, k - 1)]).normalized()
         nrm = normal_fn(k, p, tg)
         side = tg.cross(nrm).normalized()
-        w = widths(k / (n - 1)) if callable(widths) else widths
-        rows.append((bm.verts.new(p - side * w / 2), bm.verts.new(p + side * w / 2)))
+        nrm = side.cross(tg).normalized()
+        t = k / (n - 1)
+        w = widths(t) if callable(widths) else widths
+        g = pleat(t) if pleat else 0.0
+        row = []
+        for q in range(nw + 1):
+            x = q / nw * 2 - 1
+            off = arch * w * (1 - x * x) + g * w * (0.15 * math.sin(x * math.pi * 2.5 + 0.6) + 0.07 * math.sin(x * math.pi * 5.3))
+            row.append(bm.verts.new(p + side * (x * w / 2) * (1 - 0.3 * g) + nrm * off))
+        rows.append(row)
     lay = bm.loops.layers.color.verify()
+    uvl = bm.loops.layers.uv.verify()  # u runs along the ribbon: the satin's sheen follows it
     for k in range(n - 1):
-        f = bm.faces.new((rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]))
-        for loop in f.loops:
-            loop[lay] = (col, col, col, 1)
+        for q in range(nw):
+            f = bm.faces.new((rows[k][q], rows[k][q + 1], rows[k + 1][q + 1], rows[k + 1][q]))
+            for loop, (kk, qq) in zip(f.loops, ((k, q), (k, q + 1), (k + 1, q + 1), (k + 1, q))):
+                loop[lay] = (col, col, col, 1)
+                loop[uvl].uv = (dist[kk], qq / nw)
     return rows
 
 
@@ -129,7 +154,8 @@ def ribbon(bm, rnd, rw):
             v = c - p
             v = v - tg * v.dot(tg)
             return v.normalized()
-        strip(bm, pts, lambda t: W * (0.8 + 0.2 * math.sin(math.pi * t)), nrm)
+        strip(bm, pts, lambda t: W * (0.62 + 0.38 * math.sin(math.pi * t) ** 0.6), nrm,
+              pleat=lambda t: max(0.0, 1 - min(t, 1 - t) / 0.2))
     # tails hanging down, slightly apart, with a gentle twist and V-cut ends
     for side in (-1, 1):
         L = rnd.uniform(1.4, 1.75)
@@ -140,14 +166,100 @@ def ribbon(bm, rnd, rw):
         def nrm(k, p, tg, tw=tw):
             a = tw * math.sin(k / 30 * math.pi)
             return Vector((math.sin(a), -math.cos(a), 0))
-        rows = strip(bm, pts, W * 0.9, nrm)
-        # V-cut: pull the end's middle up by moving the last row's inner corner
-        a, b = rows[-1]
-        mid = (a.co + b.co) / 2
-        (a if side > 0 else b).co = mid + Vector((0, 0, 0.18))
+        rows = strip(bm, pts, W * 0.9, nrm, pleat=lambda t: max(0.0, 1 - t / 0.16))
+        # V-cut ends: the middle of the last row is pulled up
+        for q, v in enumerate(rows[-1]):
+            v.co.z += 0.2 * (1 - abs(q / (len(rows[-1]) - 1) * 2 - 1))
     # the knot
     vs = F.sphere(bm, knot + Vector((0, -0.04, 0.03)), 0.15, (1.1, 0.7, 1.25), 16, 10)
     F.paint(bm, {f for v in vs for f in v.link_faces}, 0.9)
+
+
+def paper(ob, tissue):
+    """Florist's paper: matte and fibrous, creased from handling, and letting
+    some light through. Tissue is thinner: more light through it, and what
+    lies behind shows faintly (a little real transparency in the render)."""
+    nt = ob.data.materials[0].node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = 0.7 if tissue else 0.85
+    b.inputs['Sheen Weight'].default_value = 0.1
+    b.inputs['Subsurface Weight'].default_value = 0.1
+    co = nt.nodes.new('ShaderNodeTexCoord')
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    normal = geo.outputs['Normal']
+    shade = None
+    # crumpling: each cell of a Voronoi pattern tips the surface its own way,
+    # which shades as flat facets meeting at sharp creases
+    for scale, k in ((1.6, 0.3), (5.0, 0.22), (14.0, 0.1 if tissue else 0.06)):
+        vor = nt.nodes.new('ShaderNodeTexVoronoi')
+        vor.inputs['Scale'].default_value = scale
+        nt.links.new(co.outputs['Object'], vor.inputs['Vector'])
+        sub = nt.nodes.new('ShaderNodeVectorMath')
+        sub.operation = 'SUBTRACT'
+        sub.inputs[1].default_value = (0.5, 0.5, 0.5)
+        nt.links.new(vor.outputs['Color'], sub.inputs[0])
+        scl = nt.nodes.new('ShaderNodeVectorMath')
+        scl.operation = 'SCALE'
+        scl.inputs['Scale'].default_value = k * (1.25 if tissue else 1.0)
+        nt.links.new(sub.outputs['Vector'], scl.inputs[0])
+        add = nt.nodes.new('ShaderNodeVectorMath')
+        nt.links.new(normal, add.inputs[0])
+        nt.links.new(scl.outputs['Vector'], add.inputs[1])
+        normal = add.outputs['Vector']
+        if shade is None:  # the biggest creases are slightly worn: a pale line along each
+            edge = nt.nodes.new('ShaderNodeTexVoronoi')
+            edge.feature = 'DISTANCE_TO_EDGE'
+            edge.inputs['Scale'].default_value = scale
+            nt.links.new(co.outputs['Object'], edge.inputs['Vector'])
+            shade = nt.nodes.new('ShaderNodeMapRange')
+            shade.inputs['From Max'].default_value = 0.035
+            shade.inputs['To Min'].default_value = 1.1
+            shade.inputs['To Max'].default_value = 1.0
+            nt.links.new(edge.outputs['Distance'], shade.inputs['Value'])
+    norm = nt.nodes.new('ShaderNodeVectorMath')
+    norm.operation = 'NORMALIZE'
+    nt.links.new(normal, norm.inputs[0])
+    bump = next(n for n in nt.nodes if n.type == 'BUMP')
+    bump.inputs['Strength'].default_value = 0.1
+    nt.links.new(norm.outputs['Vector'], bump.inputs['Normal'])
+    src = b.inputs['Base Color'].links[0].from_socket
+    mul = nt.nodes.new('ShaderNodeVectorMath')
+    mul.operation = 'SCALE'
+    nt.links.new(src, mul.inputs[0])
+    nt.links.new(shade.outputs['Result'], mul.inputs['Scale'])
+    nt.links.new(mul.outputs['Vector'], b.inputs['Base Color'])
+    mix = next(n for n in nt.nodes if n.type == 'MIX_SHADER')
+    mix.inputs['Fac'].default_value = 0.5 if tissue else 0.2
+    tr = next(n for n in nt.nodes if n.type == 'BSDF_TRANSLUCENT')
+    nt.links.new(mul.outputs['Vector'], tr.inputs['Color'])
+    if tissue:
+        out = nt.nodes['Material Output']
+        clear = nt.nodes.new('ShaderNodeBsdfTransparent')
+        thin = nt.nodes.new('ShaderNodeMixShader')
+        thin.inputs['Fac'].default_value = 0.16
+        nt.links.new(mix.outputs['Shader'], thin.inputs[1])
+        nt.links.new(clear.outputs['BSDF'], thin.inputs[2])
+        nt.links.new(thin.outputs['Shader'], out.inputs['Surface'])
+    ob.modifiers['thick'].thickness = 0.004 if tissue else 0.01
+    ob.modifiers['smooth'].levels = ob.modifiers['smooth'].render_levels = 1
+
+
+def satin(ob):
+    """Satin ribbon: glossy along the weave, so highlights run in bright bands
+    across the ribbon wherever it curves, with deep colour between them."""
+    nt = ob.data.materials[0].node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = 0.3
+    b.inputs['Anisotropic'].default_value = 0.8
+    b.inputs['Specular IOR Level'].default_value = 0.8
+    b.inputs['Sheen Weight'].default_value = 0.25
+    b.inputs['Subsurface Weight'].default_value = 0.0
+    tan = nt.nodes.new('ShaderNodeTangent')
+    tan.direction_type = 'UV_MAP'
+    nt.links.new(tan.outputs['Tangent'], b.inputs['Tangent'])
+    next(n for n in nt.nodes if n.type == 'BUMP').inputs['Strength'].default_value = 0.03
+    next(n for n in nt.nodes if n.type == 'MIX_SHADER').inputs['Fac'].default_value = 0.06
+    ob.modifiers['thick'].thickness = 0.006
 
 
 def stems(P, rnd, rw):
@@ -190,8 +302,8 @@ def wrap_variant(rnd, n):
     P = F.Parts()
     peak = rnd.uniform(4.5, 5.0)
     sheet(P.tint, rnd, rad(-30), rad(210),
-          lambda a: peak - 1.3 * (1 - math.sin(a)) ** 1.1 + 0.12 * math.sin(5 * a),
-          rw=rw - 0.03, flare=0.52, pleats=11, amp=0.12, crinkle=0.04, curl=0.08, shade=0.95)
+          lambda a: peak - 1.3 * (1 - math.sin(a)) ** 1.1 + 0.12 * math.sin(5 * a) + 0.05 * math.sin(17 * a + 1) + 0.03 * math.sin(41 * a),
+          rw=rw - 0.03, flare=0.52, pleats=11, amp=0.12, crinkle=0.04, curl=0.08, shade=0.95, crease=0.045)
     parts['inner'] = P
     # stems below the paper
     P = F.Parts()
@@ -219,20 +331,11 @@ def wrap_variant(rnd, n):
     objs = {}
     for name, P in parts.items():
         obs = F.to_objects(P)
-        if name == 'ribbon':
-            for ob, _ in obs:  # satin: smooth and a little glossy
-                b = ob.data.materials[0].node_tree.nodes['Principled BSDF']
-                b.inputs['Roughness'].default_value = 0.3
-                b.inputs['Sheen Weight'].default_value = 0.6
-                b.inputs['Subsurface Weight'].default_value = 0.05
-        if name in ('back', 'inner', 'front'):
-            for ob, _ in obs:  # paper: matte, fibrous, a little translucent
-                nt = ob.data.materials[0].node_tree
-                b = nt.nodes['Principled BSDF']
-                b.inputs['Roughness'].default_value = 0.85
-                b.inputs['Sheen Weight'].default_value = 0.1
-                b.inputs['Subsurface Weight'].default_value = 0.15
-                ob.modifiers['smooth'].levels = ob.modifiers['smooth'].render_levels = 1
+        for ob, _ in obs:
+            if name == 'ribbon':
+                satin(ob)
+            elif name in ('back', 'inner', 'front'):
+                paper(ob, tissue=name == 'inner')
         objs[name] = obs
     # camera: the bouquet canvas exactly (x 0..800, y 0..1000; tie point at 400, 775)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
