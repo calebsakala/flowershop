@@ -636,7 +636,7 @@ def rose(rnd, o):
               reflex=max(0.0, (t - 0.45) * 1.6) * (0.6 + 0.5 * o),
               r0=0.02 + 0.2 * e, lift=-0.25 * e,
               phi=phi0 + i * GOLDEN + rnd.uniform(-0.12, 0.12))
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def peony(rnd, o):
@@ -669,7 +669,7 @@ def peony(rnd, o):
         pts = curve(p0, dirn, rnd.uniform(0.25, 0.4), 0.2, 4)
         tube(P.k(gold), pts, 0.012, 0.008, 5)
         sphere(P.k(gold), pts[-1], 0.025, (1, 1, 1.4), 6, 4)
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def ranunculus(rnd, o):
@@ -686,7 +686,7 @@ def ranunculus(rnd, o):
               phi=phi0 + i * GOLDEN + rnd.uniform(-0.05, 0.05),
               shade=lambda u, v, s: 0.5 + 0.5 * min(1.0, v * 1.4) ** 0.7)
     sphere(P.k(hsl(90, 45, 32)), Vector((0, 0, 0.12)), 0.07, (1, 1, 0.7))
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def dahlia(rnd, o):
@@ -704,7 +704,7 @@ def dahlia(rnd, o):
               r0=0.01 + 0.07 * t, lift=-0.15 * t,
               phi=phi0 + i * GOLDEN + rnd.uniform(-0.03, 0.03),
               shade=lambda u, v, s: 0.45 + 0.55 * min(1.0, v * 1.5) ** 0.8)
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def sunflower(rnd, o):
@@ -734,9 +734,9 @@ def daisy(rnd, o):
     P = Parts()
     R, H = 0.24, 0.12
     for ring_ in range(2):
-        n = rnd.randint(16, 19)
+        n = rnd.randint(13, 15)
         for i in range(n):
-            petal(P.tint, rnd, 0.95 + rnd.uniform(-0.06, 0.05), 0.1, shape='strap', round_top=0.5,
+            petal(P.tint, rnd, 0.95 + rnd.uniform(-0.06, 0.05), 0.125, shape='strap', round_top=0.5,
                   tilt=rad(74 + 8 * ring_ + rnd.uniform(-6, 6)), bend=rad(rnd.uniform(0, 25)),
                   cup=0.45, ruffle=0.03, r0=R * 0.85, lift=0.02 - 0.02 * ring_, midrib=0.2,
                   phi=(i + 0.5 * ring_) * TAU / n + rnd.uniform(-0.05, 0.05), nu=8)
@@ -1067,7 +1067,7 @@ def chrysanthemum(rnd, o):
               bend=rad(-18 + 12 * t + rnd.uniform(-6, 6)), cup=1.5 - 0.5 * t, ruffle=0.0,
               r0=0.01 + 0.06 * t, lift=-0.12 * t, phi=phi0 + i * GOLDEN + rnd.uniform(-0.03, 0.03),
               shade=lambda u, v, s: 0.45 + 0.55 * min(1.0, v * 1.4) ** 0.8)
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def gerbera(rnd, o):
@@ -1103,7 +1103,7 @@ def carnation(rnd, o):
               cup=0.8, ruffle=0.13, crinkle=0.05, r0=0.03 + 0.12 * t, lift=-0.1 * t,
               phi=phi0 + i * GOLDEN + rnd.uniform(-0.2, 0.2), nu=16, nv=12,
               shade=lambda u, v, s: 0.5 + 0.5 * min(1.0, v * 1.5) ** 0.7)
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def lisianthus(rnd, o):
@@ -1175,7 +1175,7 @@ def zinnia(rnd, o):
     for i in range(20):
         a = i * TAU / 20
         sphere(P.k(hsl(48, 92, 55)), Vector((0.14 * math.cos(a), 0.14 * math.sin(a), 0.13)), 0.018, (1, 1, 1), 5, 3)
-    return P, {}
+    return P, {'base': (0.34, -0.34)}
 
 
 def scabiosa(rnd, o):
@@ -1399,7 +1399,7 @@ def main(names):
             if centred and opts.get('base', True):
                 # the shaded underside of the head, so that no daylight shows
                 # between the petals when it is seen from the side
-                r, z = opts.get('base', True) if opts.get('base', True) is not True else (0.34, -0.34)
+                r, z = opts.get('base', True) if opts.get('base', True) is not True else (0.2, -0.2)
                 vs = sphere(parts.tint, Vector((0, 0, z)), r, (1, 1, 0.5), 16, 8)
                 paint(parts.tint, {f for v in vs for f in v.link_faces}, 0.3)
             setup_scene(*res, samples)
