@@ -51,7 +51,10 @@
 
   /* view */
   #view { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
-  #view .bouquet { flex: 1; width: 100%; min-height: 0; height: calc(100dvh - 6.5rem); }
+  /* the whole bouquet always fits the window: its height is set outright
+     (a percentage would fall back to the width on wide screens and overflow) */
+  #view .bouquet { flex: none; width: 100%; height: calc(100vh - 6.5rem); height: calc(100dvh - 6.5rem); }
+  #view .bouquet svg { height: calc(100vh - 6.5rem); height: calc(100dvh - 6.5rem); }
   #view footer { padding: 0 1.2rem 1.4rem; text-align: center; }
   #view .names { font-style: italic; font-size: 1.05rem; margin: 0 0 .35rem; }
   #view .make { color: var(--soft); font-size: .9rem; }
@@ -95,7 +98,7 @@
   <main id="compose" hidden>
     <div class="words">
       <h1>Say it with flowers.</h1>
-      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone. Name a flower or a colour and it'll find its way in.</p>
+      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
       <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
       <div class="link" id="linkrow" hidden>
         <output id="link"></output>
