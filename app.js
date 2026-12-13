@@ -287,9 +287,7 @@
   } else {
     $('compose').hidden = false;
     const msg = $('msg');
-    let timer, latest = 0, current = null, style = 'real';
-    let lastKey = 0;
-    const PAUSE = 700; // ms of quiet typing before the bouquet is redrawn
+    let latest = 0, current = null, style = 'real';
     const setLink = () => {
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
@@ -317,7 +315,6 @@
       }
       const c = await codeFor(text);
       if (mine !== latest) return;
-      if (performance.now() - lastKey < PAUSE) { timer = setTimeout(settle, PAUSE); return; } // typing started again
       const b = show($('preview'), c);
       $('chosen').textContent = chosen(b);
       $('chosen').hidden = false;
@@ -353,18 +350,26 @@
       if (style === 'ink') inkOn($('preview'), current.code);
       setLink();
     }));
-    // Drawing a new bouquet blocks the page for a moment, so wait until the
-    // typing has paused, and never swap the picture in while keys are going.
-    const settle = () => {
-      const wait = lastKey + PAUSE - performance.now();
-      if (wait > 0) timer = setTimeout(settle, wait);
-      else update();
+    // The bouquet is drawn when the sender asks for it, not on every keystroke.
+    // If the words change after that, the old link no longer matches them, so
+    // it is hidden until the bouquet is made again.
+    const make = $('make');
+    const fresh = () => {
+      const text = msg.value.trim();
+      make.disabled = !text;
+      const stale = !!current && current.text !== text;
+      $('makelabel').textContent = stale ? 'Update bouquet' : 'Create bouquet';
+      if (stale) { $('linkrow').hidden = true; $('chosen').hidden = true; }
+      else if (current) { $('linkrow').hidden = false; $('chosen').hidden = false; }
     };
-    msg.addEventListener('input', () => {
-      lastKey = performance.now();
-      clearTimeout(timer);
-      timer = setTimeout(settle, PAUSE);
+    msg.addEventListener('input', fresh);
+    make.addEventListener('click', async () => {
+      await update();
+      fresh();
+      // on a phone the bouquet sits below the words: bring it into view
+      if (matchMedia('(max-width: 780px)').matches) $('preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+    fresh();
     // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
     if (navigator.share) {
       $('s-more').hidden = false;
