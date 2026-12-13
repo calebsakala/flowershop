@@ -91,11 +91,13 @@ def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
                 loop[col] = (m, m, m, 1)
 
 
-def strip(bm, pts, widths, normal_fn, col=1.0, nw=8, arch=0.07, pleat=None):
+def strip(bm, pts, widths, normal_fn, col=0.6, nw=8, arch=0.07, pleat=None):
     """A ribbon: a strip along pts, `widths` across, facing normal_fn(k).
 
     It arches slightly across its width, as satin does, and gathers into
-    pleats where pleat(t) (0..1 along the strip) says it is pinched.
+    pleats where pleat(t) (0..1 along the strip) says it is pinched. The base
+    shade is a mid grey, so that after tinting the cloth is the ribbon's deep
+    colour and only the sheen reaches the pale end of the gradient.
     """
     rows = []
     n = len(pts)
@@ -142,7 +144,7 @@ def ribbon(bm, rnd, rw):
         L = rnd.uniform(1.15, 1.35)
         D = L * rnd.uniform(0.2, 0.26)
         rise = rad(rnd.uniform(12, 26))
-        turn = Matrix.Rotation(-side * rise, 3, 'Y') @ Matrix.Rotation(rad(rnd.uniform(8, 18)), 3, 'X')
+        turn = Matrix.Rotation(-side * rise, 3, 'Y') @ Matrix.Rotation(rad(rnd.uniform(20, 32)), 3, 'X')
         loc = []
         for k in range(49):
             ang = TAU * k / 48
@@ -175,7 +177,7 @@ def ribbon(bm, rnd, rw):
             v.co.z += 0.2 * (1 - abs(q / (len(rows[-1]) - 1) * 2 - 1))
     # the knot
     vs = F.sphere(bm, knot + Vector((0, -0.04, 0.03)), 0.15, (1.1, 0.7, 1.25), 16, 10)
-    F.paint(bm, {f for v in vs for f in v.link_faces}, 0.9)
+    F.paint(bm, {f for v in vs for f in v.link_faces}, 0.56)
 
 
 def paper(ob, tissue):
@@ -252,9 +254,9 @@ def satin(ob):
     across the ribbon wherever it curves, with deep colour between them."""
     nt = ob.data.materials[0].node_tree
     b = nt.nodes['Principled BSDF']
-    b.inputs['Roughness'].default_value = 0.3
+    b.inputs['Roughness'].default_value = 0.24
     b.inputs['Anisotropic'].default_value = 0.8
-    b.inputs['Specular IOR Level'].default_value = 0.8
+    b.inputs['Specular IOR Level'].default_value = 1.0
     b.inputs['Sheen Weight'].default_value = 0.25
     b.inputs['Subsurface Weight'].default_value = 0.0
     tan = nt.nodes.new('ShaderNodeTangent')
