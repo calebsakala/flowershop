@@ -1007,9 +1007,11 @@
       `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
       (opts.rendered ? [1, 0.95, 0.88, 0.8].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="5" dy="12"/><feComponentTransfer result="s"><feFuncA type="linear" slope="${pal.dark ? 0.6 : 0.42}"/></feComponentTransfer>` +
+        // a second, tight shadow right under the edge of the head: the dark crease where it rests on its neighbours
+        `<feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dx="2" dy="4"/><feComponentTransfer result="c"><feFuncA type="linear" slope="${pal.dark ? 0.5 : 0.36}"/></feComponentTransfer>` +
         `<feComponentTransfer in="SourceGraphic" result="g"><feFuncR type="linear" slope="${k}"/><feFuncG type="linear" slope="${k}"/><feFuncB type="linear" slope="${Math.min(1, k + 0.03)}"/></feComponentTransfer>` +
         (i === 3 ? `<feGaussianBlur in="g" stdDeviation="0.5" result="g"/>` : '') +
-        `<feMerge><feMergeNode in="s"/><feMergeNode in="g"/></feMerge></filter>`).join('') +
+        `<feMerge><feMergeNode in="s"/><feMergeNode in="c"/><feMergeNode in="g"/></feMerge></filter>`).join('') +
         `<filter id="${uid}far" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".8"/><feFuncG type="linear" slope=".82"/><feFuncB type="linear" slope=".86"/></feComponentTransfer><feGaussianBlur stdDeviation="0.9"/></filter>` : '') +
       `<filter id="${uid}big" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="40"/></filter>` +
       `<filter id="${uid}hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/></filter>` +
