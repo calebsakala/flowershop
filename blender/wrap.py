@@ -353,9 +353,7 @@ def wrap_variant(rnd, n):
     cam.rotation_euler = (rad(90), 0, 0)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    # light from the upper left and front, like the flowers
-    key = bpy.data.objects['key']
-    key.rotation_euler = (rad(60), rad(-35), rad(-20))
+    F.light_rig(Matrix.Rotation(rad(90), 3, 'X'))  # the same light as the flowers
     for name in parts:
         for other, obs in objs.items():
             for ob, _ in obs:
@@ -524,7 +522,7 @@ def render_sprig(kind, n, P):
     cam.rotation_euler = (rad(90), 0, 0)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    bpy.data.objects['key'].rotation_euler = (rad(60), rad(-35), rad(-20))
+    F.light_rig(Matrix.Rotation(rad(90), 3, 'X'))
     # reuse the flower renderer's two-layer split (tinted / own colour)
     path = os.path.join(OUT, f'.sprig-{kind}-{n}.png')
     sc.render.filepath = path

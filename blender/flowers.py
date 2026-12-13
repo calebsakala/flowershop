@@ -430,6 +430,21 @@ def aim(ob, direction):
     ob.rotation_euler = Vector(direction).to_track_quat('-Z', 'Y').to_euler()
 
 
+def light_rig(cam):
+    """Place the lights relative to the camera (cam: its 3x3 rotation).
+
+    Whatever the camera looks at is the bouquet seen from the front, so the
+    lights keep their place in the picture: the key from the upper left and a
+    little in front (matching the bouquet's drop shadows), the rim from
+    behind on the right, a weak fill from the front right.
+    """
+    aim(bpy.data.objects['key'], cam @ Vector((0.5, -0.55, -0.67)))
+    aim(bpy.data.objects['rim'], cam @ Vector((-0.45, -0.5, 0.74)))
+    fill = bpy.data.objects['fill']
+    fill.location = cam @ Vector((3, 1.5, 3.2))
+    aim(fill, -fill.location)
+
+
 def setup_scene(res_x, res_y, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -446,25 +461,17 @@ def setup_scene(res_x, res_y, samples):
     world = bpy.data.worlds.new('w')
     world.node_tree.nodes['Background'].inputs['Strength'].default_value = float(os.environ.get('AMB', 0.12))
     sc.world = world
-    # The flowers are seen from above, and that view is the bouquet seen from
-    # the front: +Y is up, +Z is toward the viewer. The key light comes from
-    # the upper left and a little in front, matching the bouquet's drop shadows.
-    sun = bpy.data.objects.new('key', bpy.data.lights.new('key', 'SUN'))
-    sun.data.energy = 3.6
-    sun.data.angle = rad(40)  # a big soft source, like window light
-    aim(sun, (0.5, -0.55, -0.67))
-    sc.collection.objects.link(sun)
-    rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'SUN'))  # back light through the petals
-    rim.data.energy = 1.6
-    rim.data.angle = rad(25)
-    aim(rim, (-0.45, -0.5, 0.74))
-    sc.collection.objects.link(rim)
-    fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA'))
-    fill.data.energy = 22
-    fill.data.size = 4
-    fill.location = (3, -2, 3)
-    fill.rotation_euler = (rad(45), 0, rad(55))
-    sc.collection.objects.link(fill)
+    for name, kind, energy, size in (('key', 'SUN', 3.6, rad(40)),   # a big soft source, like window light
+                                     ('rim', 'SUN', 1.6, rad(25)),   # back light through the petals
+                                     ('fill', 'AREA', 22, 4)):
+        light = bpy.data.objects.new(name, bpy.data.lights.new(name, kind))
+        light.data.energy = energy
+        if kind == 'SUN':
+            light.data.angle = size
+        else:
+            light.data.size = size
+        sc.collection.objects.link(light)
+    light_rig(Matrix.Identity(3))
     return sc
 
 
@@ -508,6 +515,7 @@ def frame(sc, obs, tilt_deg, centred):
     cam.location = rot @ Vector((cx, cy, 20))
     sc.collection.objects.link(cam)
     sc.camera = cam
+    light_rig(rot)
     return span
 
 
