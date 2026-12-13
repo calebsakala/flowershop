@@ -53,7 +53,45 @@
     document.body.style.setProperty('--bg', b.bg);
     document.body.classList.toggle('dark', b.dark);
     Alive.attach(target);
+    if (target._ink) target.append(target._ink.el); // the ink drawing stays on top of a fresh picture
     return b;
+  }
+
+  // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
+  // over the picture. Its code and models are only fetched when it is used.
+  function inkOn(target, code) {
+    if (target._ink && target._ink.code === code) return;
+    inkOff(target);
+    const el = document.createElement('div');
+    el.className = 'inkview';
+    el.setAttribute('aria-hidden', 'true');
+    target.append(el);
+    target.classList.add('ink');
+    // a small flower blooms over and over while the models arrive
+    const petals = [0, 72, 144, 216, 288].map((a, i) =>
+      `<ellipse class="p" style="--a:${a}deg;--d:${i * 0.12}s" cx="32" cy="18" rx="10" ry="14.5" fill="${['#f27d9b', '#ee6f90', '#f48aa5', '#ea6488', '#f27d9b'][i]}" stroke="#2b2630" stroke-width="1.2"/>`).join('');
+    const load = document.createElement('div');
+    load.className = 'inkload';
+    load.innerHTML = `<svg viewBox="0 0 64 64">${petals}<circle class="c" cx="32" cy="32" r="7" fill="#f0b43a" stroke="#2b2630" stroke-width="1.2"/></svg>` +
+      `<span>Picking your flowers…</span><small></small>`;
+    el.append(load);
+    const st = (target._ink = { el, code, view: null, gone: false });
+    import('/3d.js').then((m) => {
+      if (st.gone) return;
+      st.view = m.mount(el, code, {
+        onProgress: (n, of) => (load.lastChild.textContent = `${n} of ${of}`),
+        onReady: () => { load.classList.add('done'); setTimeout(() => load.remove(), 700); },
+      });
+    }).catch(() => inkOff(target)); // no WebGL, or it failed to load: the picture shows instead
+  }
+  function inkOff(target) {
+    const st = target._ink;
+    if (!st) return;
+    st.gone = true;
+    if (st.view) st.view.dispose();
+    st.el.remove();
+    target._ink = null;
+    target.classList.remove('ink');
   }
 
   const MOODS = {
@@ -174,7 +212,10 @@
   }
 
   // ---------- pages ----------
-  const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
+  // /<code> is a bouquet in the rendered style, /ink/<code> the same one in ink
+  const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
+  const inkStyle = whole.startsWith('ink/');
+  const path = inkStyle ? whole.slice(4) : whole;
   const code = path && path !== 'index.html' ? path : location.hash.slice(1);
 
   if (code && code !== 'index.html') {
@@ -185,21 +226,7 @@
     $('names').textContent = sentence(b.names);
     document.title = 'A bouquet for you';
 
-    // Realistic or Ink: the choice is remembered on this device. The ink
-    // style's code and models are only fetched the first time it is chosen.
-    let ink = null;
-    const setStyle = (name) => {
-      const on = name === 'ink';
-      document.body.classList.toggle('ink', on);
-      document.querySelectorAll('#style button').forEach((el) => el.setAttribute('aria-pressed', String((el.dataset.style === 'ink') === on)));
-      try { localStorage.setItem('style', on ? 'ink' : 'real'); } catch (e) { /* private mode: not remembered */ }
-      if (on && !ink) ink = import('/3d.js').then((m) => m.mount($('ink'), code)).catch(() => (setStyle('real'), (ink = null)));
-      else if (ink) ink.then((v) => v && v.setActive(on));
-    };
-    document.querySelectorAll('#style button').forEach((el) => el.addEventListener('click', () => setStyle(el.dataset.style)));
-    let saved = null;
-    try { saved = localStorage.getItem('style'); } catch (e) { /* ignore */ }
-    if (new URLSearchParams(location.search).get('style') === 'ink' || (saved === 'ink' && rendered)) setStyle('ink');
+    if (inkStyle) inkOn(stage, code);
 
     const words = path ? unpackWords(location.hash.slice(1)) : null;
     // only show words that really belong to this bouquet
@@ -224,10 +251,11 @@
   } else {
     $('compose').hidden = false;
     const msg = $('msg');
-    let timer, latest = 0, current = null;
+    let timer, latest = 0, current = null, style = 'real';
     const setLink = () => {
       if (!current) return;
-      $('link').textContent = location.origin + '/' + current.code + '#' + packWords(current.text); // the words always go along
+      // the style the sender picked is part of the link; the words always go along
+      $('link').textContent = location.origin + (style === 'ink' ? '/ink/' : '/') + current.code + '#' + packWords(current.text);
       $('copy').textContent = 'Copy link';
     };
     const update = async () => {
@@ -237,6 +265,7 @@
         $('linkrow').hidden = true;
         $('chosen').hidden = true;
         current = null;
+        inkOff($('preview'));
         return;
       }
       const c = await codeFor(text);
@@ -245,9 +274,17 @@
       $('chosen').textContent = chosen(b);
       $('chosen').hidden = false;
       current = { code: c, text };
+      if (style === 'ink') inkOn($('preview'), c);
       setLink();
       $('linkrow').hidden = false;
     };
+    document.querySelectorAll('#style button').forEach((el) => el.addEventListener('click', () => {
+      style = el.dataset.style;
+      document.querySelectorAll('#style button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
+      if (style === 'ink' && current) inkOn($('preview'), current.code);
+      else inkOff($('preview'));
+      setLink();
+    }));
     msg.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(update, 350);

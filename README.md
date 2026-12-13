@@ -44,15 +44,17 @@ PYTHONPATH=./pylib DEVICE=GPU blender -b --python-use-system-env --python blende
 
 Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described at the top of each script.
 
-## Real-time prototype
+## Two styles
 
-`/3d.html?c=<code>` draws the same arrangement live with three.js (vendored in `vendor/three/`, no build step): one light, so the heads shade each other, and an inked look (flat bands of colour, lines where surfaces meet, paper grain). Move the pointer to turn the bouquet. The models in `models/` come from the same builders as the renders:
+The sender picks a style on the compose page and it is part of the link: `/<code>` is the rendered pictures ("Realistic"), `/ink/<code>` is "Ink".
+
+Ink draws the same arrangement live with three.js (`3d.js`; three.js is vendored in `vendor/three/`, so there is still no build step): one light, so the heads shade each other, and an inked look (flat bands of colour, lines where surfaces meet, paper grain). The pointer turns the bouquet. Its code and the models in `models/` are fetched only for ink links, behind a small loading flower. The models come from the same builders as the renders:
 
 ```
 blender -b --python blender/export.py -- [rose wrap fern ...]
 ```
 
-It is a prototype: no note, no fallback for devices without WebGL, and only one variant of each flower and of the wrap.
+If WebGL is missing or the models fail to load, an ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
 
 ## Checks
 

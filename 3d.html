@@ -29,7 +29,7 @@
   import { mount } from '/3d.js';
   const code = new URLSearchParams(location.search).get('c') || 'AAAwzCE_qplrbu-';
   document.body.style.background = Bouquet.render(code, { rendered: true }).bg;
-  mount(document.getElementById('host'), code, document.getElementById('status'));
+  mount(document.getElementById('host'), code, { status: document.getElementById('status') });
 </script>
 </body>
 </html>

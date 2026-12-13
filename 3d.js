@@ -3,14 +3,19 @@
    so the heads shade each other, and drawn like an inked illustration: flat
    bands of colour, ink lines where surfaces meet, paper grain.
 
-   mount(host, code) draws into `host` (sized by CSS) and returns { setActive }.
-   Used by the share page's "Ink" style, and on its own at /3d.html?c=<code>. */
+   mount(host, code, { onProgress, onReady }) draws into `host` (sized by CSS)
+   and returns { setActive, dispose }. Used for links in the "Ink" style (/ink/<code>) and on its own at
+   /3d.html?c=<code>. */
 import * as THREE from 'three';
 import { GLTFLoader } from '/vendor/three/GLTFLoader.js';
 
 const DEG = Math.PI / 180;
+// models are fetched once and shared by every bouquet drawn on the page
+const loader = new GLTFLoader();
+const cache = new Map();
+const load = (name) => cache.get(name) || cache.set(name, loader.loadAsync(`/models/${name}.glb`).then((g) => g.scene)).get(name);
 
-export function mount(host, code, status) {
+export function mount(host, code, { status, onProgress, onReady } = {}) {
 const L = Bouquet.render(code, { rendered: true }).layout;
 
 // seeded randomness of our own, so a link always shows the same bouquet
@@ -64,9 +69,6 @@ let flatCount = 0;
 const flatMat = () => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL((flatCount++ * 0.381) % 1, 0.6, 0.5), side: THREE.DoubleSide });
 
 // ---------- models ----------
-const loader = new GLTFLoader();
-const cache = new Map();
-const load = (name) => cache.get(name) || cache.set(name, loader.loadAsync(`/models/${name}.glb`).then((g) => g.scene)).get(name);
 // a copy of a model, coloured: `tint` parts take `color`, the rest the colour in their name
 const meshes = [];
 function copy(model, color, named = {}, outlineOnly = false) {
@@ -98,7 +100,12 @@ function place(h) {
 const heads = [];
 async function build() {
   const names = new Set(['wrap', ...L.heads.map((h) => h.key), ...L.spikes.map((s) => s.key), ...L.sprays.map((s) => 'sprig-' + s.kind)]);
-  const got = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
+  let loaded = 0;
+  const got = Object.fromEntries(await Promise.all([...names].map(async (n) => {
+    const model = await load(n);
+    if (onProgress) onProgress(++loaded, names.size);
+    return [n, model];
+  })));
   const stemMat = toon(hsl(L.greens[0], -8), false), stemLine = flatMat();
 
   // the wrap: paper behind and in front, tissue, ribbon, the cut stems
@@ -200,18 +207,19 @@ function resize() {
   camera.lookAt(0, 2.15, 0);
   camera.updateProjectionMatrix();
 }
-new ResizeObserver(resize).observe(host);
+const watch = new ResizeObserver(resize);
+watch.observe(host);
 resize();
 
 // the pointer turns the bouquet a little and the nearest heads lean away from it
 const ptr = new THREE.Vector2(0, 0), turn = new THREE.Vector2(0, 0);
 let near = null;
-addEventListener('pointermove', (e) => {
+const onMove = (e) => {
   const r = host.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2).clampScalar(-1.2, 1.2);
   near = ptr.clone();
-});
-addEventListener('pointerleave', () => { ptr.set(0, 0); near = null; });
+};
+addEventListener('pointermove', onMove);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const proj = new THREE.Vector3();
 
@@ -250,8 +258,19 @@ function frame(ms) {
   renderer.render(flat, still);
   requestAnimationFrame(frame);
 }
-build().then(() => { ready = true; window.bouquetReady = true; requestAnimationFrame(frame); })
+build().then(() => { ready = true; window.bouquetReady = true; if (onReady) onReady(); requestAnimationFrame(frame); })
   .catch((e) => { if (status) status.textContent = 'The flowers could not be loaded.'; console.error(e); });
 // drawing stops while the bouquet is not on show
-return { setActive(on) { const was = active; active = on; if (on && !was && ready) { t0 = null; requestAnimationFrame(frame); } } };
+return {
+  setActive(on) { const was = active; active = on; if (on && !was && ready) { t0 = null; requestAnimationFrame(frame); } },
+  dispose() {
+    active = false;
+    removeEventListener('pointermove', onMove);
+    watch.disconnect();
+    for (const m of meshes) if (m.geometry.type === 'TubeGeometry') m.geometry.dispose();
+    [colourRT, normalRT].forEach((t) => t.dispose());
+    renderer.dispose();
+    renderer.domElement.remove();
+  },
+};
 }

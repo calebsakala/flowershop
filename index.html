@@ -79,22 +79,33 @@
   #view .names { margin: 0; font-size: .9rem; color: #dccfbf; }
   #view .make { flex: none; color: #f7efe6; font-size: .9rem; min-height: 44px; display: inline-flex; align-items: center; }
   body.reading #view footer { opacity: 0; pointer-events: none; }
-  /* two styles: "Realistic" (the rendered pictures) and "Ink" (drawn live in
-     3D, see 3d.js). Ink lays its canvas over the stage; the pictures stay
-     underneath, unseen, so taps, the pointer and the note work the same. */
-  #view { position: relative; }
-  #ink { position: absolute; left: 0; top: 0; width: 100%; height: calc(100vh - var(--foot)); height: calc(100dvh - var(--foot)); pointer-events: none; transition: opacity .5s ease; }
-  #ink canvas { display: block; width: 100%; height: 100%; }
-  #ink::before { content: ""; position: absolute; left: 50%; top: 47%; height: min(84%, 88vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  /* two styles, chosen by the sender and carried in the link: the rendered
+     pictures (/<code>) or "Ink", drawn live in 3D (/ink/<code>, see 3d.js).
+     Ink lays its canvas over the pictures, which stay underneath, unseen, so
+     taps, the pointer and the note work the same. */
+  .bouquet { position: relative; }
+  .inkview { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease; }
+  .inkview canvas { position: relative; display: block; width: 100%; height: 100%; }
+  .inkview::before { content: ""; position: absolute; left: 50%; top: 47%; height: min(84%, 88vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
     background: rgba(255,255,255,.4); box-shadow: 0 0 0 1.5px rgba(43,38,48,.55), 0 0 0 9px rgba(255,255,255,.25), 0 0 0 10px rgba(43,38,48,.3); }
-  #ink canvas { position: relative; }
-  body.ink #stage svg { visibility: hidden; }
-  body.reading #ink, body:not(.ink) #ink { opacity: 0; }
-  #style { position: absolute; top: .9rem; right: .9rem; z-index: 3; display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(58,47,42,.1); transition: opacity .6s ease; }
-  body.dark #style { background: rgba(243,236,224,.16); }
-  #style button { min-height: 38px; padding: 0 .95rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .88rem; cursor: pointer; }
-  #style button[aria-pressed="true"] { background: #3a2f2a; color: #f7efe6; }
-  body.reading #style { opacity: 0; pointer-events: none; }
+  .bouquet.ink > svg { visibility: hidden; }
+  /* while the ink style's models arrive: a little flower that keeps blooming */
+  .inkload { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .7rem;
+    color: var(--ink); font-style: italic; font-size: 1rem; text-align: center; white-space: nowrap; transition: opacity .6s ease; }
+  .inkload.done { opacity: 0; }
+  #view .bouquet .inkload svg, .bouquet .inkload svg { width: 92px; height: 92px; overflow: visible; animation: loadturn 9s linear infinite; }
+  .inkload .p { transform-box: view-box; transform-origin: 32px 32px; transform: rotate(var(--a)) scale(0); animation: loadpop 2.6s cubic-bezier(.3,1.4,.5,1) infinite; animation-delay: var(--d); }
+  .inkload .c { transform-box: view-box; transform-origin: 32px 32px; animation: loadbob 1.3s ease-in-out infinite; }
+  .inkload small { font-style: normal; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+  @keyframes loadpop { 0% { transform: rotate(var(--a)) scale(0); } 22%, 72% { transform: rotate(var(--a)) scale(1); } 92%, 100% { transform: rotate(var(--a)) scale(0); } }
+  @keyframes loadbob { 50% { transform: scale(1.18); } }
+  @keyframes loadturn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .inkload svg, .inkload .c { animation: none; } .inkload .p { animation: none; transform: rotate(var(--a)) scale(1); } }
+  body.reading .inkview { opacity: 0; }
+  .style { display: flex; align-items: center; gap: .7rem; margin: .9rem .2rem 0; color: var(--soft); font-size: .92rem; }
+  .style div { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(58,47,42,.1); }
+  .style button { min-height: 38px; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+  .style button[aria-pressed="true"] { background: #3a2f2a; color: #f7efe6; }
   @keyframes breathe { 50% { opacity: .7; } }
   @media (max-width: 560px) {
     #view { --foot: 12rem; }
@@ -144,6 +155,7 @@
         <button id="copy" type="button">Copy link</button>
       </div>
       <p class="chosen" id="chosen" hidden></p>
+      <div class="style" id="style"><span id="stylelabel">Style</span><div role="group" aria-labelledby="stylelabel"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div></div>
       <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.</p>
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will grow here as you type.</div></div>
@@ -151,8 +163,6 @@
 
   <main id="view" hidden>
     <div class="bouquet" id="stage"></div>
-    <div id="ink" aria-hidden="true"></div>
-    <div id="style" role="group" aria-label="Style"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div>
     <footer>
       <p class="hint" id="hint" hidden><span>Someone left you a note</span>
         <button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> Read it</button></p>
