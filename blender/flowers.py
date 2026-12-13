@@ -87,7 +87,7 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
         hw = W * hwf(v) * (1 + 0.06 * wob[0] * math.sin(v * 7))
         cupv = cup * (cupf(v) if cupf else 0.35 + 0.65 * v)
         if wrap:
-            cupv = min(cupmax, wrap * hw / max(0.04, abs(spine[j].y)))
+            cupv = min(cupmax, wrap * hw / max(0.1, abs(spine[j].y))) * (1 - v ** 8)
         row = []
         for i in range(nu + 1):
             u = i / nu * 2 - 1
@@ -788,9 +788,9 @@ def tulip(rnd, o):
     phi0 = rnd.uniform(0, TAU)
     for ring_ in (1, 0):  # inner three, then the outer three
         for i in range(3):
-            L = 1.2 - 0.1 * ring_ + rnd.uniform(-0.03, 0.03)
+            L = 1.2 - 0.14 * ring_ + rnd.uniform(-0.03, 0.03)
             flare = rad(86 - 8 * ring_)
-            close = rad(34 - 20 * o + 6 * ring_ + rnd.uniform(-3, 3))
+            close = rad(34 - 20 * o + rnd.uniform(-3, 3))
             flick = rad(rnd.uniform(4, 12)) * (0.2 + o)
 
             def lean(v, flare=flare, close=close, flick=flick):
@@ -916,7 +916,7 @@ def orient(verts, pos, normal, spin=0.0):
 def hydrangea(rnd, o):
     """A mophead: a loose, lumpy dome of overlapping four-sepalled florets."""
     P = Parts()
-    n = 66
+    n = 84
     lump = [(rnd.uniform(0, TAU), rnd.uniform(0, TAU), rnd.uniform(1.5, 3.5)) for _ in range(3)]
     # the shaded inside of the head, seen in the gaps between florets
     sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.5)), 0.8, (1, 1, 0.9), 24, 12)
@@ -929,16 +929,16 @@ def hydrangea(rnd, o):
         nrm = Vector((rr * math.cos(a), rr * math.sin(a), z))
         R = 0.9 + sum(0.035 * math.sin(f * a + p1) * math.sin(f * z * 2 + p2) for p1, p2, f in lump) + rnd.uniform(-0.05, 0.05)
         pos = nrm * R + Vector((0, 0, -0.5))
-        face = (nrm + Vector((rnd.uniform(-0.22, 0.22), rnd.uniform(-0.22, 0.22), rnd.uniform(-0.05, 0.25)))).normalized()
+        face = (nrm + Vector((rnd.uniform(-0.17, 0.17), rnd.uniform(-0.17, 0.17), rnd.uniform(0.0, 0.2)))).normalized()
         k = rnd.uniform(0.7, 1.0)
-        size = rnd.uniform(0.25, 0.31)
+        size = rnd.uniform(0.21, 0.27)
         m = 5 if rnd.random() < 0.15 else 4
         vs = []
         for j in range(m):
             big = 1.0 if j % 2 == 0 else rnd.uniform(0.82, 0.95)
             vs += petal(P.tint, rnd, size * big, size * big * rnd.uniform(0.74, 0.86), shape='round', round_top=0.42,
-                        tilt=rad(77 + rnd.uniform(-8, 7)), bend=rad(rnd.uniform(0, 14)), cup=rnd.uniform(0.2, 0.42),
-                        ruffle=0.035, skew=0.1, r0=0.012, lift=0.004 * j,
+                        tilt=rad(82 + rnd.uniform(-7, 5)), bend=rad(rnd.uniform(-4, 10)), cup=rnd.uniform(0.08, 0.28),
+                        ruffle=0.03, skew=0.04, r0=0.012, lift=0.003 * (j % 2),
                         phi=j * TAU / m + rnd.uniform(-0.14, 0.14), nu=8, nv=8,
                         shade=lambda u, v, s, k=k: k * (0.62 + 0.38 * min(1.0, v * 2.2)) * (1 - 0.07 * (0.5 + 0.5 * math.cos(u * 9))))
         M = orient(vs, pos, face, rnd.uniform(0, TAU))
@@ -957,10 +957,10 @@ def protea(rnd, o):
     """King protea: ranks of pointed bracts cupped around a silky, peaked dome."""
     P = Parts()
     phi0 = rnd.uniform(0, TAU)
-    R, H, z0 = 0.52, 0.5, -0.12
+    R, H, z0 = 0.5, 0.58, -0.14
     # bracts: long ones standing close around the dome, shorter and broader
     # ones lower down the cup, like the scales of an artichoke
-    ranks = ((16, 1.0, 0.17, 36 + 12 * o, 0.5, 0.0), (16, 0.9, 0.18, 44 + 12 * o, 0.52, -0.08),
+    ranks = ((16, 1.0, 0.19, 36 + 12 * o, 0.5, 0.0), (16, 0.9, 0.2, 44 + 12 * o, 0.52, -0.08),
              (14, 0.7, 0.19, 50 + 9 * o, 0.53, -0.2), (12, 0.46, 0.19, 52 + 5 * o, 0.52, -0.3))
     for q, (n, L, W, tl, r0, lift) in enumerate(ranks):
         for i in range(n):
@@ -972,7 +972,7 @@ def protea(rnd, o):
                   # pale and silvery at the base and along the edges, colour deepening to the tip
                   shade=lambda u, v, s: min(1.0, (0.98 - 0.34 * v ** 1.3) + 0.12 * abs(u) ** 3))
     # the dome: a mass of fine silky styles, all leaning in to the peak
-    silk, deep = hsl(44, 30, 93), hsl(340, 30, 66)
+    silk, silk2, deep = hsl(44, 30, 93), hsl(36, 34, 84), hsl(340, 30, 66)
     dome(P.k(hsl(42, 26, 86)), R, H, z0=z0, rings=10, segs=32)
     apex = Vector((0, 0, z0 + H + 0.1))
     N = 1000
@@ -984,7 +984,7 @@ def protea(rnd, o):
         to = (apex - p0).normalized()
         Lh = rnd.uniform(0.2, 0.3)
         pts = [p0 + nrm * 0.035 * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
-        c = deep if rr < R * 0.2 else silk
+        c = deep if rr < R * 0.2 else (silk, silk2)[i % 3 == 0]
         tube(P.k(c), pts, 0.009, 0.004, 4)
     return P, {}
 
