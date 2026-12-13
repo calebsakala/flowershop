@@ -291,8 +291,8 @@ def stems(P, rnd, rw):
         F.sphere(P.k(F.hsl(80, 30, 62)), pts[-1], 0.05, (1, 1, 0.25), 8, 4)
 
 
-def wrap_variant(rnd, n):
-    """Build and render all five layers of one wrap variant."""
+def wrap_parts(rnd):
+    """The five layers of one wrap, as Parts: back, inner, stems, front, ribbon."""
     rw = 0.34
     parts = {}
     # back: the outer sheets fan behind the flowers, highest at the back
@@ -332,7 +332,12 @@ def wrap_variant(rnd, n):
     P = F.Parts()
     ribbon(P.tint, rnd, rw + 0.05)
     parts['ribbon'] = P
+    return parts
 
+
+def wrap_variant(rnd, n):
+    """Build and render all five layers of one wrap variant."""
+    parts = wrap_parts(rnd)
     # one scene with everything; each pass shows one layer to the camera
     res = (400, 500) if PREVIEW else (1000, 1250)
     if os.environ.get('SIZE'):
@@ -527,16 +532,21 @@ SPRIGS = {
 }
 
 
-def render_sprig(kind, n, P):
-    res = (150, 270) if PREVIEW else (300, 540)
-    samples = int(os.environ.get('SAMPLES', 16 if PREVIEW else 48))
-    F.setup_scene(*res, samples)
-    sc = bpy.context.scene
+def fit_sprig(P):
+    """Scale a sprig to fit its frame: 1.4 either side of the stem, 5.15 tall."""
     vs = [v for bm in [P.tint] + list(P.keep.values()) for v in bm.verts]
     if vs:
         k = min(1.0, 1.4 / max(abs(v.co.x) for v in vs), 5.15 / max(v.co.z for v in vs))
         for v in vs:
             v.co *= k
+
+
+def render_sprig(kind, n, P):
+    res = (150, 270) if PREVIEW else (300, 540)
+    samples = int(os.environ.get('SAMPLES', 16 if PREVIEW else 48))
+    F.setup_scene(*res, samples)
+    sc = bpy.context.scene
+    fit_sprig(P)
     obs = F.to_objects(P)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     cam.data.type = 'ORTHO'
