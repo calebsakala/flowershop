@@ -772,7 +772,7 @@
       if (R.keep) s += img(`${name}-k`, at);
       return { svg: s, side: !!R.side, turn };
     };
-    const rng = makeRng('bouquet:' + code);
+    const rng = makeRng('bouquet:' + code), rngMain = rng;
     const uid = 'b' + xmur3(code)().toString(36);
     const ctx = makeCtx(uid + 'g');
     const v2 = code.length === 15;
@@ -820,7 +820,7 @@
     }
 
     const heads = [];
-    const place = (r, thMax, lMin, lMaxFn) => {
+    const place = (r, thMax, lMin, lMaxFn, rng = rngMain) => {
       let best = null;
       for (let tries = 0; tries < 60; tries++) {
         const th = rng.range(-thMax, thMax);
@@ -856,6 +856,25 @@
       const p = place(r, 52, 215, dome);
       if (p) heads.push({ ...p, r, key, t, c: colorFor('s' + key, t) });
     }
+    // How many flowers, as the sender chose: opts.size 'few' or 'many' (absent:
+    // as always). Its choices come from a generator of their own, so the rest
+    // of the bouquet keeps its random sequence. 'few' hides some supporting
+    // blooms (they are still laid out and drawn, unseen, for the same reason);
+    // 'many' tucks extra ones in around the edge of the dome.
+    const ex = makeRng('size:' + code);
+    if (opts.size === 'many') {
+      for (let i = 0, n = ex.int(6, 8); i < n; i++) {
+        const key = ex.pick(secondKeys), t = (v2 ? KINDS : SECOND)[key];
+        const r = ex.range(t.r[0], t.r[1]) * 0.95;
+        const p = place(r, 60, 200, (th) => dome(th) + 25, ex);
+        if (p) heads.push({ ...p, r, key, t, c: typeColor['s' + key] || colors[0], extra: true });
+      }
+    } else if (opts.size === 'few') {
+      // keep the heroes and the supporting blooms nearest the heart
+      const sec = heads.filter((h) => (v2 ? h.t.tier !== 'hero' : !HEROES[h.key] || h.r < 60));
+      sec.sort((a, b) => Math.hypot(b.x - TX, b.y - (TY - 330)) - Math.hypot(a.x - TX, a.y - (TY - 330)) + ex.jit(0, 30));
+      sec.slice(0, Math.round(sec.length * 0.5)).forEach((h) => (h.hidden = true));
+    }
     // spires reach past the outline
     const spikes = [];
     if (spikeKind) {
@@ -869,7 +888,7 @@
     }
 
     const stemGreen = pal.greens[0];
-    const stemPath = (h) => {
+    const stemPath = (h, rng = rngMain) => {
       const off = (h.th / 52) * 20;
       const tx = TX + off, cx = tx + (h.x - tx) * 0.1, cy = TY - h.l * 0.5;
       const ex = TX - Math.sin(h.th * DEG) * 80 + rng.jit(0, 5), ey = TY + rng.range(165, 195);
@@ -917,9 +936,10 @@
       stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), 3.2, adj(stemGreen, 0, 0, -6)) : stemSvg(d, 5, stemGreen);
     }
     for (const h of heads) {
-      const d = stemPath(h);
-      const sc = adj(stemGreen, rng.jit(0, 10), 0, rng.jit(0, 4));
-      stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), h.r > 60 ? 5 : 4, adj(sc, 0, 0, -6)) : stemSvg(d, h.r > 60 ? 8.5 : 6.5, sc);
+      const g = h.extra ? ex : rng;
+      const d = stemPath(h, g);
+      const sc = adj(stemGreen, g.jit(0, 10), 0, g.jit(0, 4));
+      if (!h.hidden) stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), h.r > 60 ? 5 : 4, adj(sc, 0, 0, -6)) : stemSvg(d, h.r > 60 ? 8.5 : 6.5, sc);
     }
 
     // spires
@@ -955,16 +975,17 @@
     for (const h of heads) {
       // depth: blooms drawn first are further back, so they sit in more shade
       const depth = Math.min(3, Math.floor((1 - hi++ / Math.max(1, heads.length - 1)) ** 1.5 * 4));
-      const c = h.t.fixed ? h.c : adj(h.c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 4));
+      const g = h.extra ? ex : rng, mark = front.length;
+      const c = h.t.fixed ? h.c : adj(h.c, g.jit(0, 5), g.jit(0, 4), g.jit(0, 4));
       const tilt = clamp(Math.hypot(h.x - TX, h.y - (TY - 330)) / 330, 0, 1);
       const squash = h.t.side ? 1 : 1 - tilt * 0.2;
       front += `<g class="bloom" data-x="${n1(h.x)}" data-y="${n1(h.y)}" data-r="${n1(h.r)}">`;
       if (!opts.rendered) front += `<ellipse cx="${n1(h.x + 5)}" cy="${n1(h.y + 12)}" rx="${n1(h.r * 0.96)}" ry="${n1(h.r * 0.92)}" fill="${sh}" filter="url(#${uid}soft)"/>`;
-      const spin = h.t.side ? 0 : rng.range(0, 360);
+      const spin = h.t.side ? 0 : g.range(0, 360);
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
-      const drawn = h.t.fn(ctx, rng, h.r, c);
-      layout.heads.push({ key: h.t.asset || h.key, x: h.x, y: h.y, r: h.r, c, ang: h.ang, side: !!h.t.side });
+      const drawn = h.t.fn(ctx, g, h.r, c);
+      if (!h.hidden) layout.heads.push({ key: h.t.asset || h.key, x: h.x, y: h.y, r: h.r, c, ang: h.ang, side: !!h.t.side });
       // A head faces the way its stem points: up and out from the tie, never
       // down toward the wrap. How far it turns depends on how far out it sits
       // (for heads low in the bunch, only on how far to the side).
@@ -981,6 +1002,7 @@
           (h.t.side ? drawn : `<g transform="rotate(${n1(spin)})">${drawn}</g>`) + `</g>`;
       }
       front += '</g>';
+      if (h.hidden) front = front.slice(0, mark);
     }
 
     const ribbonColor = adj(pal.ribbon, rng.jit(0, 8), 0, 0);

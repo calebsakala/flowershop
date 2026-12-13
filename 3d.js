@@ -3,7 +3,7 @@
    so the heads shade each other, and drawn like an inked illustration: flat
    bands of colour, ink lines where surfaces meet, paper grain.
 
-   mount(host, code, { onProgress, onReady }) draws into `host` (sized by CSS)
+   mount(host, code, { onProgress, onReady, size }) draws into `host` (sized by CSS)
    and returns { setActive, dispose }. Used for links in the "Ink" style (/ink/<code>) and on its own at
    /3d.html?c=<code>. */
 import * as THREE from 'three';
@@ -15,8 +15,8 @@ const loader = new GLTFLoader();
 const cache = new Map();
 const load = (name) => cache.get(name) || cache.set(name, loader.loadAsync(`/models/${name}.glb`).then((g) => g.scene)).get(name);
 
-export function mount(host, code, { status, onProgress, onReady } = {}) {
-const L = Bouquet.render(code, { rendered: true }).layout;
+export function mount(host, code, { status, onProgress, onReady, size } = {}) {
+const L = Bouquet.render(code, { rendered: true, size }).layout;
 
 // seeded randomness of our own, so a link always shows the same bouquet
 let seed = [...code].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0, 0x9e3779b9);

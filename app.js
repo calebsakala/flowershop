@@ -42,9 +42,11 @@
 
   // flowers are Blender renders (assets/, see blender/); ?flat draws the original SVG ones
   const rendered = !new URLSearchParams(location.search).has('flat');
+  // how many flowers: 'few', 'many', or undefined for the usual number
+  let size;
 
   function show(target, code) {
-    const b = Bouquet.render(code, { rendered });
+    const b = Bouquet.render(code, { rendered, size });
     target.innerHTML = b.svg;
     // restart the entrance animation
     target.style.animation = 'none';
@@ -60,7 +62,7 @@
   // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
   // over the picture. Its code and models are only fetched when it is used.
   function inkOn(target, code) {
-    if (target._ink && target._ink.code === code) return;
+    if (target._ink && target._ink.code === code && target._ink.size === size) return;
     inkOff(target);
     const el = document.createElement('div');
     el.className = 'inkview';
@@ -82,10 +84,11 @@
       `<circle pathLength="1" style="--d:1.5s" cx="48" cy="44" r="5"/></svg>` +
       `<span>Picking your flowers</span><i><b></b></i>`;
     el.append(load);
-    const st = (target._ink = { el, code, view: null, gone: false });
+    const st = (target._ink = { el, code, size, view: null, gone: false });
     import('/3d.js').then((m) => {
       if (st.gone) return;
       st.view = m.mount(el, code, {
+        size: st.size,
         onProgress: (n, of) => (load.querySelector('b').style.width = `${(n / of) * 100}%`),
         onReady: () => { load.classList.add('done'); setTimeout(() => load.remove(), 700); },
       });
@@ -218,22 +221,33 @@
     return show(stage, code);
   }
 
-  // the extra character that marks a code as ink
-  function styleMark(code) {
-    const i = (k) => ALPHABET.indexOf(code[k]);
-    return ALPHABET[(i(3) * 7 + i(9) * 11 + i(14) * 13 + 29) & 63];
+  // The sender's choices travel inside the code: style (realistic, ink) and
+  // how many flowers (usual, few, many) make a number k = style + 2 * size.
+  // k = 0, the usual realistic bouquet, adds nothing; otherwise the code gets
+  // one more character, worked out from the rest and from k, so it reads like
+  // part of the code. (k = 1 is the mark ink links had before sizes existed.)
+  const SIZES = [undefined, 'few', 'many'];
+  function optionMark(code, k) {
+    if (!k) return '';
+    const i = (n) => ALPHABET.indexOf(code[n]);
+    return ALPHABET[(i(3) * 7 + i(9) * 11 + i(14) * 13 + 29 + (k - 1) * 11) & 63];
+  }
+  function readMark(full) {
+    if (full.length === 16)
+      for (let k = 1; k < 6; k++) if (full[15] === optionMark(full.slice(0, 15), k)) return k;
+    return 0;
   }
 
   // ---------- pages ----------
-  // The style travels inside the code: an ink bouquet's code has one more
-  // character, worked out from the rest, so it reads like part of the code.
   // (For a few minutes ink links were /ink/<code>; those still open in ink.)
   const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
   const oldInk = whole.startsWith('ink/');
   const path = oldInk ? whole.slice(4) : whole;
   const full = path && path !== 'index.html' ? path : location.hash.slice(1);
-  const inkStyle = oldInk || (full.length === 16 && full[15] === styleMark(full.slice(0, 15)));
-  const code = inkStyle && !oldInk ? full.slice(0, 15) : full;
+  const k = readMark(full);
+  const inkStyle = oldInk || k % 2 === 1;
+  const code = k ? full.slice(0, 15) : full;
+  size = SIZES[k >> 1];
 
   if (code && code !== 'index.html') {
     // someone opened a bouquet link
@@ -271,8 +285,9 @@
     let timer, latest = 0, current = null, style = 'real';
     const setLink = () => {
       if (!current) return;
-      // the style the sender picked is part of the link; the words always go along
-      $('link').textContent = location.origin + '/' + current.code + (style === 'ink' ? styleMark(current.code) : '') + '#' + packWords(current.text);
+      // the style and number the sender picked are part of the code; the words always go along
+      const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size);
+      $('link').textContent = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text);
       $('copy').textContent = 'Copy link';
     };
     const update = async () => {
@@ -302,6 +317,19 @@
       else inkOff($('preview'));
       setLink();
     }));
+    const amount = $('amount');
+    const setAmount = () => {
+      size = ['few', undefined, 'many'][+amount.value];
+      amount.setAttribute('aria-valuetext', ['Fewer', 'Usual', 'More'][+amount.value]);
+      document.querySelectorAll('#amountnames span').forEach((el, i) => el.classList.toggle('on', i === +amount.value));
+      if (!current) return;
+      show($('preview'), current.code);
+      if (style === 'ink') inkOn($('preview'), current.code);
+      setLink();
+    };
+    amount.addEventListener('input', setAmount);
+    document.querySelectorAll('#amountnames span').forEach((el, i) => el.addEventListener('click', () => { amount.value = i; setAmount(); }));
+    setAmount();
     msg.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(update, 350);
