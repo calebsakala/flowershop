@@ -29,6 +29,12 @@
   "tint": true,
   "variants": 4
  },
+ "hydrangea": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 6
+ },
  "lavender": {
   "aspect": 0.4,
   "keep": true,
