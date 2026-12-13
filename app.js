@@ -218,12 +218,22 @@
     return show(stage, code);
   }
 
+  // the extra character that marks a code as ink
+  function styleMark(code) {
+    const i = (k) => ALPHABET.indexOf(code[k]);
+    return ALPHABET[(i(3) * 7 + i(9) * 11 + i(14) * 13 + 29) & 63];
+  }
+
   // ---------- pages ----------
-  // /<code> is a bouquet in the rendered style, /ink/<code> the same one in ink
+  // The style travels inside the code: an ink bouquet's code has one more
+  // character, worked out from the rest, so it reads like part of the code.
+  // (For a few minutes ink links were /ink/<code>; those still open in ink.)
   const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
-  const inkStyle = whole.startsWith('ink/');
-  const path = inkStyle ? whole.slice(4) : whole;
-  const code = path && path !== 'index.html' ? path : location.hash.slice(1);
+  const oldInk = whole.startsWith('ink/');
+  const path = oldInk ? whole.slice(4) : whole;
+  const full = path && path !== 'index.html' ? path : location.hash.slice(1);
+  const inkStyle = oldInk || (full.length === 16 && full[15] === styleMark(full.slice(0, 15)));
+  const code = inkStyle && !oldInk ? full.slice(0, 15) : full;
 
   if (code && code !== 'index.html') {
     // someone opened a bouquet link
@@ -262,7 +272,7 @@
     const setLink = () => {
       if (!current) return;
       // the style the sender picked is part of the link; the words always go along
-      $('link').textContent = location.origin + (style === 'ink' ? '/ink/' : '/') + current.code + '#' + packWords(current.text);
+      $('link').textContent = location.origin + '/' + current.code + (style === 'ink' ? styleMark(current.code) : '') + '#' + packWords(current.text);
       $('copy').textContent = 'Copy link';
     };
     const update = async () => {

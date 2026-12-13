@@ -46,7 +46,7 @@ Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described
 
 ## Two styles
 
-The sender picks a style on the compose page and it is part of the link: `/<code>` is the rendered pictures ("Realistic"), `/ink/<code>` is "Ink".
+The sender picks a style on the compose page and it travels inside the code: a Realistic code is 15 characters, an Ink code has a 16th, worked out from the other 15 (`styleMark` in `app.js`), so it looks like part of the code. Links of the form `/ink/<code>`, used briefly, still open in Ink.
 
 Ink draws the same arrangement live with three.js (`3d.js`; three.js is vendored in `vendor/three/`, so there is still no build step): one light, so the heads shade each other, and an inked look (flat bands of colour, lines where surfaces meet, paper grain). The pointer turns the bouquet. Its code and the models in `models/` are fetched only for ink links, behind a small loading flower. The models come from the same builders as the renders:
 
@@ -54,7 +54,7 @@ Ink draws the same arrangement live with three.js (`3d.js`; three.js is vendored
 blender -b --python blender/export.py -- [rose wrap fern ...]
 ```
 
-If WebGL is missing or the models fail to load, an ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
+If WebGL is missing or the models fail to load, an Ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
 
 ## Checks
 
