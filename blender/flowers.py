@@ -1297,7 +1297,7 @@ def calla(rnd, o):
         for i in range(nu):
             f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
             for loop, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
-                k = 0.5 + 0.5 * min(1.0, jj / nv * 1.5) ** 0.7
+                k = 0.74 + 0.26 * min(1.0, jj / nv * 1.5) ** 0.7
                 loop[col] = (k, k, k, 1.0)
                 loop[uvl].uv = (ii / nu * 1.6, jj / nv * Hh)
     gold = hsl(46, 90, 50)
