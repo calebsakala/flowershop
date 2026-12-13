@@ -750,7 +750,7 @@
       return `<g filter="url(#${uid}far)">${(c ? img(`sprig-${kind}-${v}`, at, c) : '') + img(`sprig-${kind}-${v}-k`, at)}</g>`;
     };
     // lean: how far out from the heart of the bouquet the head sits (k, 0..1)
-    // and in which direction (a, degrees clockwise from straight up)
+    // and which way it faces (a, degrees clockwise from straight up)
     const renderedHead = (key, r, c, salt, lean) => {
       const R = opts.rendered && RENDERED[key];
       if (!R) return null;
@@ -958,8 +958,11 @@
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
       const drawn = h.t.fn(ctx, rng, h.r, c);
+      // A head faces the way its stem points: up and out from the tie, never
+      // down toward the wrap. How far it turns depends on how far out it sits
+      // (for heads low in the bunch, only on how far to the side).
       const img = renderedHead(h.t.asset || h.key, h.r, c, 'h' + h.x + h.y,
-        { k: tilt, a: Math.atan2(h.x - TX, TY - 330 - h.y) / DEG });
+        { k: clamp(Math.hypot(h.x - TX, Math.min(0, h.y - (TY - 330))) / 330, 0, 1), a: clamp(h.ang * 1.4, -72, 72) });
       if (img && img.turn !== null) {
         // a three-quarter view: the foreshortening is in the render
         front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.turn)})" filter="url(#${uid}d${depth})">${img.svg}</g>`;
