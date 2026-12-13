@@ -55,6 +55,8 @@
   #view footer { padding: 0 1.2rem 1.4rem; text-align: center; }
   #view .names { font-style: italic; font-size: 1.05rem; margin: 0 0 .35rem; }
   #view .make { color: var(--soft); font-size: .9rem; }
+  #view footer { transition: opacity .6s ease; }
+  body.reading #view footer { opacity: 0; pointer-events: none; }
   #view .hint { margin: 0 0 .5rem; font-size: 1.02rem; letter-spacing: .01em; animation: breathe 2.8s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .55; } }
   .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

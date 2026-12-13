@@ -97,6 +97,7 @@
     reveal.hidden = false;
     reveal.classList.remove('open');
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('reading');
 
     if (!quick) {
       // blooms fly apart from the tie point, greenery falls open
@@ -155,6 +156,7 @@
   function closeReveal(stage, code) {
     $('reveal').hidden = true;
     document.body.style.overflow = '';
+    document.body.classList.remove('reading');
     $('painting').getAnimations().forEach((a) => a.cancel());
     $('wash').getAnimations().forEach((a) => a.cancel());
     $('paper').getAnimations().forEach((a) => a.cancel());
