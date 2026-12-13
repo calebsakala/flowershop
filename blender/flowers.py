@@ -351,7 +351,26 @@ def mat_keep(rgb, petals=False):
         nt.links.new(mul.outputs['Vector'], bsdf.inputs['Base Color'])
         petal_surface(nt, bsdf)
     else:
-        bsdf.inputs['Roughness'].default_value = 0.7
+        # nothing in a flower is perfectly even: mottle the colour and the surface a little
+        bsdf.inputs['Roughness'].default_value = 0.6
+        noise = nt.nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value = 22
+        noise.inputs['Detail'].default_value = 4
+        mottle = nt.nodes.new('ShaderNodeMapRange')
+        mottle.inputs['From Min'].default_value = 0.3
+        mottle.inputs['From Max'].default_value = 0.7
+        mottle.inputs['To Min'].default_value = 0.82
+        mottle.inputs['To Max'].default_value = 1.12
+        nt.links.new(noise.outputs['Fac'], mottle.inputs['Value'])
+        mul = nt.nodes.new('ShaderNodeVectorMath')
+        mul.operation = 'SCALE'
+        mul.inputs[0].default_value = rgb
+        nt.links.new(mottle.outputs['Result'], mul.inputs['Scale'])
+        nt.links.new(mul.outputs['Vector'], bsdf.inputs['Base Color'])
+        bump = nt.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value = 0.2
+        nt.links.new(noise.outputs['Fac'], bump.inputs['Height'])
+        nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
     return m
 
 
@@ -395,7 +414,16 @@ def to_objects(parts, petals_keep=None):
     else:
         add(parts.tint, 'petals', mat_tint(), True, True)
     for rgb, bm in parts.keep.items():
-        add(bm, 'keep', mat_keep(rgb), False, False)
+        # leaves and bracts made with petal() carry shading and vein UVs: give
+        # them the petal surface (veined, a little translucent) in their own colour
+        leafy = bool(bm.loops.layers.uv) and bool(bm.loops.layers.color)
+        if leafy:
+            col = bm.loops.layers.color.active
+            for f in bm.faces:
+                for loop in f.loops:
+                    if loop[col][3] == 0:  # parts added without a shade: full colour
+                        loop[col] = (1, 1, 1, 1)
+        add(bm, 'keep', mat_keep(rgb, petals=leafy), False, leafy)
     return obs
 
 
