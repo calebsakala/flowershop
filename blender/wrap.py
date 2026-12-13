@@ -135,27 +135,30 @@ def ribbon(bm, rnd, rw):
             for a in [TAU * k / 48 for k in range(49)]]
     strip(bm, band, W, lambda k, p, tg: Vector((0, 0, 1)))
     knot = Vector((0, -rw - 0.09, 0.0))
-    # loops: satin turned so its width runs front to back, tipped toward the
-    # camera, so each loop reads as a full teardrop with its inside showing
-    tip = Matrix.Rotation(rad(-38), 3, 'X')
+    # loops: each leaves the knot toward the camera, swings out to the side and
+    # returns behind, so from the front the satin shows its full width, pinched
+    # into pleats at the knot and opening out toward the fold
     for side in (-1, 1):
-        L = rnd.uniform(1.2, 1.4)
-        lift = rnd.uniform(0.15, 0.28)
+        L = rnd.uniform(1.15, 1.35)
+        D = L * rnd.uniform(0.2, 0.26)
+        rise = rad(rnd.uniform(12, 26))
+        turn = Matrix.Rotation(-side * rise, 3, 'Y') @ Matrix.Rotation(rad(rnd.uniform(8, 18)), 3, 'X')
         loc = []
         for k in range(49):
             ang = TAU * k / 48
-            x = side * L * (0.5 - 0.5 * math.cos(ang)) * (1 + 0.1 * math.sin(ang))
-            z = 0.42 * L * math.sin(ang) * (0.55 + 0.45 * (0.5 - 0.5 * math.cos(ang))) + lift * (0.5 - 0.5 * math.cos(ang))
-            loc.append(Vector((x, 0, z)))
-        pts = [knot + tip @ v for v in loc]
-        c = knot + tip @ Vector((side * L * 0.55, 0, lift * 0.6 + 0.05))
+            out = 0.5 - 0.5 * math.cos(ang)
+            loc.append(Vector((side * L * out * (1 + 0.08 * math.sin(ang)), -D * math.sin(ang) * (0.5 + 0.5 * out) - 0.03,
+                               0.05 * math.sin(ang * 2))))
+        pts = [knot + turn @ v for v in loc]
+        c = knot + turn @ Vector((side * L * 0.5, 0, 0))
+        up = turn @ Vector((0, 0, 1))
 
-        def nrm(k, p, tg, c=c):
-            v = c - p
-            v = v - tg * v.dot(tg)
+        def nrm(k, p, tg, c=c, up=up):
+            v = p - c
+            v = v - tg * v.dot(tg) - up * v.dot(up) * 0.8
             return v.normalized()
-        strip(bm, pts, lambda t: W * (0.62 + 0.38 * math.sin(math.pi * t) ** 0.6), nrm,
-              pleat=lambda t: max(0.0, 1 - min(t, 1 - t) / 0.2))
+        strip(bm, pts, lambda t: W * (0.5 + 0.5 * math.sin(math.pi * t) ** 0.55), nrm,
+              pleat=lambda t: max(0.0, 1 - min(t, 1 - t) / 0.22))
     # tails hanging down, slightly apart, with a gentle twist and V-cut ends
     for side in (-1, 1):
         L = rnd.uniform(1.4, 1.75)
@@ -303,7 +306,7 @@ def wrap_variant(rnd, n):
     peak = rnd.uniform(4.5, 5.0)
     sheet(P.tint, rnd, rad(-30), rad(210),
           lambda a: peak - 1.3 * (1 - math.sin(a)) ** 1.1 + 0.12 * math.sin(5 * a) + 0.05 * math.sin(17 * a + 1) + 0.03 * math.sin(41 * a),
-          rw=rw - 0.03, flare=0.52, pleats=11, amp=0.12, crinkle=0.04, curl=0.08, shade=0.95, crease=0.045)
+          rw=rw - 0.05, flare=0.46, pleats=11, amp=0.09, crinkle=0.03, curl=0.06, shade=0.95, crease=0.04)
     parts['inner'] = P
     # stems below the paper
     P = F.Parts()
@@ -325,6 +328,8 @@ def wrap_variant(rnd, n):
 
     # one scene with everything; each pass shows one layer to the camera
     res = (400, 500) if PREVIEW else (1000, 1250)
+    if os.environ.get('SIZE'):
+        res = (int(os.environ['SIZE']) * 4 // 5, int(os.environ['SIZE']))
     samples = int(os.environ.get('SAMPLES', 16 if PREVIEW else 64))
     F.setup_scene(*res, samples)
     sc = bpy.context.scene
