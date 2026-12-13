@@ -442,16 +442,34 @@ def sprig_olive(rnd):
 
 
 def sprig_fern(rnd):
-    """Leatherleaf: a triangular frond of lobed pinnae."""
+    """Leatherleaf: a triangular frond; each pinna carries pairs of small leaflets."""
     P = F.Parts()
     pts = stem_curve(rnd, bend=0.4)
     green = F.hsl(120, 40, 26)
-    F.tube(P.k(green), pts, 0.03, 0.01, 6)
-    for i in range(6, len(pts), 2):
-        t = (i - 6) / (len(pts) - 7)
+    bm = P.k(green)
+    F.tube(bm, pts, 0.03, 0.01, 6)
+
+    def blade(pos, dirn, L, W):
+        vs = F.petal(bm, rnd, L, W, shape='lance', round_top=0.0, tilt=0.0, bend=rad(rnd.uniform(-12, 18)),
+                     cup=0.3, ruffle=0.03, midrib=0.2, nu=4, nv=6, shade=leaf_shade(0.6))
+        F.transform(vs, Matrix.Translation(pos) @ Vector((0, 0, 1)).rotation_difference(dirn).to_matrix().to_4x4()
+                    @ Matrix.Rotation(rad(rnd.uniform(-25, 25)), 4, 'Z'))
+
+    for i in range(5, len(pts) - 1, 2):
+        t = (i - 5) / (len(pts) - 6)
         for side in (-1, 1):
-            leaf_at(P.k(green), rnd, pts[i], side, rad(55 + 20 * t), 1.25 * (1 - 0.85 * t) + 0.1, 0.13 * (1 - 0.6 * t) + 0.03,
-                    'lance', tilt=rnd.uniform(-15, 15), cup=0.2, droop=15, teeth=True)
+            Lp = (1.3 * (1 - 0.85 * t) + 0.12) * rnd.uniform(0.9, 1.08)
+            up = rad(48 + 24 * t + rnd.uniform(-5, 5))
+            axis = Vector((side * math.cos(up), rnd.uniform(-0.12, 0.12), math.sin(up))).normalized()
+            F.tube(bm, [pts[i], pts[i] + axis * Lp], 0.012, 0.005, 4)
+            m = max(3, int(Lp / 0.11))
+            for j in range(1, m + 1):
+                u = j / m
+                ll = 0.27 * (1 - 0.75 * u) * (0.5 + 0.5 * Lp / 1.4) + 0.04
+                for s2 in (-1, 1):  # leaflets lean toward the tip of their pinna
+                    out = Vector((-axis.z, 0, axis.x)) * s2
+                    blade(pts[i] + axis * Lp * u, (out + axis * 0.8).normalized(), ll, ll * 0.3)
+    blade(pts[-1], Vector((0, 0, 1)), 0.3, 0.08)
     return P
 
 

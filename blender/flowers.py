@@ -958,28 +958,44 @@ def spike(rnd, o, kind):
     Ltot = 4.2
     stem = hsl(110, 30, 30)
     tube(P.k(stem), [Vector((0, 0, z)) for z in (0, Ltot * 0.5, Ltot * 0.99)], 0.035, 0.02, 8)
-    n = 13 if kind == 'delphinium' else 16
-    eye = hsl(50, 40, 90) if kind == 'delphinium' else hsl(48, 80, 62)
+    delph = kind == 'delphinium'
+    n = 24 if delph else 30
+    eye = hsl(50, 40, 90) if delph else hsl(48, 80, 62)
+    bee = hsl(48, 30, 94)
     for i in range(n):
         t = i / (n - 1)
-        z = Ltot * (0.16 + 0.82 * t)
-        size = (0.62 if kind == 'delphinium' else 0.6) * (1 - 0.62 * t)
+        z = Ltot * (0.2 + 0.78 * t ** 0.92)
+        size = (0.5 if delph else 0.44) * (1 - 0.6 * t)
         a = i * GOLDEN + rnd.uniform(-0.2, 0.2)
-        d = Vector((math.cos(a), math.sin(a), 0.5 + 0.6 * t)).normalized()
-        M = Matrix.Translation(Vector((0, 0, z)) + d * size * 0.35) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
-        vs = []
-        if t > 0.85:  # buds near the tip
-            vs += sphere(P.tint, Vector((0, 0, 0.0)), size * 0.35, (1, 1, 1.4), 10, 6)
+        d = Vector((math.cos(a), math.sin(a), 0.2 + 0.6 * t)).normalized()
+        M = (Matrix.Translation(Vector((0, 0, z)) + d * size * 0.42) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+             @ Matrix.Rotation(rnd.uniform(0, TAU), 4, 'Z'))
+        # each floret on its own short stalk
+        tube(P.k(stem), [Vector((0, 0, z - size * 0.25)), Vector((0, 0, z)) + d * size * 0.4], 0.014, 0.01, 5)
+        vs, vk = [], []
+        if t > 0.84:  # buds near the tip
+            vs += sphere(P.tint, Vector((0, 0, 0.0)), size * 0.36, (1, 1, 1.5), 10, 6)
             paint(P.tint, {f for v in vs for f in v.link_faces}, 0.7)
         else:
-            npet = 5 if kind == 'delphinium' else 4
+            npet = 5 if delph else 4
             for k in range(npet):
-                vs += petal(P.tint, rnd, size, size * 0.45, shape='round',
-                            tilt=rad(70 + rnd.uniform(-8, 8)), bend=rad(15), cup=0.5,
-                            ruffle=0.04 if kind == 'delphinium' else 0.12, crinkle=0.0 if kind == 'delphinium' else 0.03,
-                            r0=size * 0.08, phi=k * TAU / npet + rnd.uniform(-0.1, 0.1), nu=8, nv=8)
-            sphere(P.k(eye), Vector((0, 0, 0.02)), size * 0.17, (1, 1, 0.6), 8, 6, M=M)
-        transform(vs, M)
+                vs += petal(P.tint, rnd, size, size * (0.42 if delph else 0.5), shape='round',
+                            tilt=rad(64 + rnd.uniform(-9, 9)), bend=rad(18), cup=0.5,
+                            ruffle=0.05 if delph else 0.12, crinkle=0.0 if delph else 0.03,
+                            r0=size * 0.08, phi=k * TAU / npet + rnd.uniform(-0.1, 0.1), nu=8, nv=8,
+                            shade=veined(0.06, 0.5))
+            if delph:   # the pale "bee" at the heart of the flower
+                for k in range(4):
+                    vk += petal(P.k(bee), rnd, size * 0.3, size * 0.14, shape='round', tilt=rad(28), cup=0.8,
+                                r0=size * 0.03, phi=k * TAU / 4 + 0.4, nu=4, nv=5)
+            else:       # stock is double: a ruffled inner whorl
+                for k in range(5):
+                    vs += petal(P.tint, rnd, size * 0.62, size * 0.36, shape='round', tilt=rad(36 + rnd.uniform(-8, 8)),
+                                bend=rad(20), cup=0.9, ruffle=0.14, crinkle=0.04, r0=size * 0.04,
+                                phi=k * TAU / 5 + 0.6 + rnd.uniform(-0.15, 0.15), nu=8, nv=8,
+                                shade=lambda u, v, s_: 0.62 + 0.38 * v)
+                sphere(P.k(eye), Vector((0, 0, 0.02)), size * 0.1, (1, 1, 0.6), 8, 6, M=M)
+        transform(vs + vk, M)
     return P, {'centred': False}
 
 
