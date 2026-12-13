@@ -878,6 +878,8 @@
     };
 
     let back = '', stems = '', mid = '', front = '', shadows = '';
+    // the same arrangement as plain data, for the real-time (three.js) view in 3d.html
+    const layout = { heads: [], spikes: [], sprays: [], greens: pal.greens };
 
     // foliage sprays behind everything
     const sprayCount = rng.int(7, 9);
@@ -887,6 +889,7 @@
       const kind = foliageKinds[i % foliageKinds.length];
       const drawn = branch(ctx, rng, L, kind, pal.greens); // always drawn: keeps the random sequence stable
       back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig(kind, L, 'f' + i) : drawn}</g></g>`;
+      layout.sprays.push({ kind, th, L });
     }
     // filler
     if (filler === 'breath' || filler === 'both')
@@ -894,12 +897,14 @@
         const th = rng.range(-56, 56);
         const L = dome(th * 0.8) + rng.range(0, 60), drawn = babysBreath(ctx, rng, L);
         back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig('breath', L * 1.05, 'b' + i) : drawn}</g></g>`;
+        layout.sprays.push({ kind: 'breath', th, L: L * 1.05 });
       }
     if (filler === 'berries' || filler === 'both')
       for (let i = 0, n = rng.int(3, 5); i < n; i++) {
         const th = rng.range(-54, 54);
         const L = dome(th * 0.8) + rng.range(-30, 40), drawn = berries(ctx, rng, L, pal.berry);
         back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${opts.rendered ? sprig('berries', L, 'y' + i, pal.berry) : drawn}</g></g>`;
+        layout.sprays.push({ kind: 'berries', th, L, c: pal.berry });
       }
 
     // stems
@@ -928,6 +933,7 @@
       }[spikeKind];
       const drawn = spike(ctx, rng, s.r, s.c, o); // always drawn: keeps the random sequence stable
       const img = renderedHead(spikeKind, s.r, s.c, 's' + s.x + s.y);
+      layout.spikes.push({ key: spikeKind, x: s.x, y: s.y, r: s.r, c: s.c, ang: s.ang });
       mid += `<g class="bloom" data-x="${n1(s.x)}" data-y="${n1(s.y)}" data-r="${n1(s.r * 1.6)}">` +
         `<g transform="translate(${n1(s.x)},${n1(s.y)}) rotate(${n1(s.ang)})">${img ? img.svg : drawn}</g></g>`;
     }
@@ -958,6 +964,7 @@
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
       const drawn = h.t.fn(ctx, rng, h.r, c);
+      layout.heads.push({ key: h.t.asset || h.key, x: h.x, y: h.y, r: h.r, c, ang: h.ang, side: !!h.t.side });
       // A head faces the way its stem points: up and out from the tie, never
       // down toward the wrap. How far it turns depends on how far out it sits
       // (for heads low in the bunch, only on how far to the side).
@@ -985,6 +992,7 @@
       const wr = makeRng('wrap:' + code); // its own randomness: the layout stays the same
       const [outer, inner] = wr.pick(WRAPS[pal.name] || WRAPS.blush);
       const v = wr.int(0, 2);
+      layout.wrap = { outer, inner, v, ribbon: ribbonColor };
       const full = `x="0" y="0" width="${W}" height="${H}"`;
       wrapBack = `<g class="wrap">${img(`wrap-back-${v}`, full, outer)}${img(`wrap-inner-${v}`, full, inner)}</g>`;
       wrapFront = `<g class="wrap">${img(`wrap-stems-${v}`, full)}${img(`wrap-front-${v}`, full, outer)}</g>`;
@@ -1029,7 +1037,7 @@
       `<rect width="${W}" height="${H}" filter="url(#${uid}grain)" opacity="${pal.dark ? 0.35 : 0.5}" style="mix-blend-mode:${pal.dark ? 'overlay' : 'multiply'}" pointer-events="none" mask="url(#${uid}m)"/>` +
       `</svg>`;
 
-    return { svg, bg: pal.bg, dark: !!pal.dark, names, meanings, theme: theme.key, palette: pal.name, uid };
+    return { svg, bg: pal.bg, dark: !!pal.dark, names, meanings, theme: theme.key, palette: pal.name, uid, layout };
   }
 
   const Bouquet = { render, prefix, assetBase: '/assets/' };

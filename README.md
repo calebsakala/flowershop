@@ -44,6 +44,16 @@ PYTHONPATH=./pylib DEVICE=GPU blender -b --python-use-system-env --python blende
 
 Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described at the top of each script.
 
+## Real-time prototype
+
+`/3d.html?c=<code>` draws the same arrangement live with three.js (vendored in `vendor/three/`, no build step): one light, so the heads shade each other, and an inked look (flat bands of colour, lines where surfaces meet, paper grain). Move the pointer to turn the bouquet. The models in `models/` come from the same builders as the renders:
+
+```
+blender -b --python blender/export.py -- [rose wrap fern ...]
+```
+
+It is a prototype: no note, no fallback for devices without WebGL, and only one variant of each flower and of the wrap.
+
 ## Checks
 
 The hand-drawn style (`?flat`) must never change, and neither may the layout of any existing link. Before committing a change to `flowers.js`, compare it with the previous version over a few hundred codes:
