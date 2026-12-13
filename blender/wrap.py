@@ -19,6 +19,11 @@ Sprigs are rendered upright with their stem starting at the bottom centre:
   sprig-<kind>-<n>.webp (+ -k.webp for parts with their own colour)
 
     python blender/wrap.py [wrap] [eucalyptus ruscus olive fern breath berries]
+
+Settings via environment, as in flowers.py: PREVIEW, SAMPLES, SIZE (px, long
+side of the wrap), OUT_DIR, DEVICE=GPU. Inside a Blender binary:
+
+    blender -b --python-use-system-env --python blender/wrap.py -- wrap fern
 """
 import math
 import os

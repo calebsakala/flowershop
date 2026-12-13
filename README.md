@@ -23,9 +23,31 @@ There are 27 kinds: roses, peonies, dahlias, sunflowers, lilies, hydrangeas, kin
 
 Every flower is generated from code in Blender (no hand modelling). Petals render in neutral grey (`<flower>-<n>.webp`) and are recoloured to the bouquet's palette with an SVG gradient-map filter. Parts with their own colour, such as centres, stamens and stems, go in a separate layer (`<flower>-<n>-k.webp`). Add `?flat` to the URL for the original hand-drawn SVG flowers.
 
+Flowers seen from above also have three-quarter views (`<flower>-t<d>-<n>.webp`): the same flower tipped over to face one of five directions, under the same light. `flowers.js` gives these to the heads around the edge of the bouquet, so they turn outward as they do in a real bunch. Which view a head gets depends only on where it sits, so links keep their bouquets.
+
+`blender/wrap.py` renders the rest: the creased paper wrap and tissue, the satin ribbon, the stem ends (`wrap-*-<n>.webp`, the size of the whole canvas) and the greenery (`sprig-*-<n>.webp`).
+
 ```
 pip install bpy pillow                # Blender as a Python module (bpy 5.x needs Python 3.13)
-python blender/flowers.py             # everything (~1.5 h on 4 CPU cores)
+python blender/flowers.py             # every flower, on the CPU (hours)
 python blender/flowers.py rose daisy  # just some
 PREVIEW=1 python blender/flowers.py   # quick low-res check, one variant each
+python blender/wrap.py                # wrap, ribbon, stems, greenery
+```
+
+To render on a GPU, run the scripts inside a Blender binary instead (Pillow installed where Blender's Python can find it):
+
+```
+pip install --target ./pylib pillow
+PYTHONPATH=./pylib DEVICE=GPU blender -b --python-use-system-env --python blender/flowers.py -- rose daisy
+```
+
+Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described at the top of each script.
+
+## Checks
+
+The hand-drawn style (`?flat`) must never change, and neither may the layout of any existing link. Before committing a change to `flowers.js`, compare it with the previous version over a few hundred codes:
+
+```
+git show HEAD:flowers.js > /tmp/old.js && node test/regress.js /tmp/old.js flowers.js 400
 ```
