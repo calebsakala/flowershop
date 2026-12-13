@@ -1,6 +1,7 @@
 """Export the flowers, wrap and greenery as glTF models, for the real-time
 (three.js) bouquet in 3d.html. The same builders as the renders, without the
-thickness and smoothing modifiers and thinned to a triangle budget.
+thickness and smoothing modifiers, with coarser petals (RES), and thinned
+only if still over a triangle budget.
 
     blender -b --python blender/export.py -- [rose daisy wrap fern ...]
 
@@ -17,6 +18,7 @@ import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault('RES', '0.5')  # coarser petals, built clean, instead of thinning dense ones afterwards
 sys.path.insert(0, HERE)
 import flowers as F  # noqa: E402
 import wrap as W  # noqa: E402
@@ -24,7 +26,7 @@ import wrap as W  # noqa: E402
 import bpy  # noqa: E402
 
 OUT = os.environ.get('OUT_DIR') or os.path.join(HERE, '..', 'models')
-BUDGET = {'flower': 14000, 'sprig': 5000, 'wrap': 7000}  # triangles per object
+BUDGET = {'flower': 22000, 'sprig': 5000, 'wrap': 7000}  # triangles per object
 
 
 def hexname(rgb):

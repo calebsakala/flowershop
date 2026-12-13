@@ -40,6 +40,7 @@ from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get('OUT_DIR') or os.path.join(HERE, '..', 'assets')
 PREVIEW = bool(os.environ.get('PREVIEW'))
+RES = float(os.environ.get('RES', 1))  # petal mesh density; the glTF export halves it
 TAU = math.tau
 GOLDEN = math.radians(137.508)
 rad = math.radians
@@ -75,6 +76,7 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
     side. skew pushes one edge out and the other in, so that neighbours
     overlap like roof tiles instead of passing through each other.
     """
+    nu, nv = max(3, round(nu * RES)), max(3, round(nv * RES))
     spine, normals = [], []
     p = Vector((0.0, -r0, lift))
     for j in range(nv + 1):
