@@ -51,6 +51,17 @@
   .placeholder { display: grid; place-items: center; height: 100%; box-sizing: border-box; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; border: 1.5px dashed var(--line); border-radius: 24px; }
   .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
   .makebtn:disabled { opacity: .35; cursor: default; }
+  .tagfield { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; color: var(--soft); font-size: .9rem; }
+  .taginput { display: inline-flex; align-items: center; gap: .2rem; padding-left: 1.3rem; background: #fffaf2; color: #6e625b; font-style: italic;
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); border-radius: 0 10px 10px 0; box-shadow: inset 0 0 0 1px var(--line); }
+  .taginput input { width: 9.5rem; min-height: 44px; padding: 0 .7rem 0 .2rem; border: 0; background: none; font: inherit; font-size: 1rem; font-style: italic; color: #3a2f2a; outline: none; }
+  .taginput:focus-within { box-shadow: inset 0 0 0 1.5px #6e625b; }
+  .bouquet > .tag { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .bouquet > .tag svg { overflow: visible; }
+  .tag .string { fill: none; stroke: rgba(58,47,42,.55); stroke-width: 2; }
+  .tag .card { fill: #fffaf2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+  .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
+  .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
   @media (max-width: 780px) {
     #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 1.4rem; }
     #compose .words { justify-self: center; }
@@ -145,7 +156,7 @@
   .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
 
   /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
-  #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: auto; }
+  #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
   #reveal .painting { position: fixed; inset: -4%; display: grid; place-items: center; opacity: 0; pointer-events: none; }
   #reveal .painting svg { width: 100%; height: 100%; }
   #reveal .wash { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
@@ -176,6 +187,7 @@
       <h1>Say it with flowers.</h1>
       <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
       <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
+      <label class="tagfield"><span>Write on the tag</span><span class="taginput"><span>from</span><input id="from" maxlength="24" placeholder="your name" autocomplete="name"></span></label>
       <button type="button" id="make" class="makebtn" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-1-2.6 1-4.3 2.4-3.2 1.3 1.1.3 3.5-2.4 3.2zM14.2 9c2.6-1 4.3 1 3.2 2.4-1.1 1.3-3.5.3-3.2-2.4zM12 11.2c1 2.6-1 4.3-2.4 3.2-1.3-1.1-.3-3.5 2.4-3.2zM9.8 9C7.2 10 5.5 8 6.6 6.6 7.7 5.3 10.1 6.3 9.8 9zM12 11.5V21M12 17c-2-.2-3.5-1.3-4-3"/></svg><span id="makelabel">Create bouquet</span></button>
       <div class="share" id="linkrow" hidden>
         <div class="link"><output id="link"></output><button id="copy" type="button">Copy link</button></div>

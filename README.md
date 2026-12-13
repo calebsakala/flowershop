@@ -12,10 +12,11 @@ It is a static site with no build step. Any host works as long as unknown paths 
 
 ## Links
 
-`/<code>#<words>`
+`/<code>#<words>` or `/<code>#<words>.<name>`
 
 - **code:** `AAA`, then a 12-character SHA-256 fingerprint of the words. The whole bouquet (palette, flowers, arrangement) is drawn from a random sequence seeded by the code, so the choice is the same in every language. Two older kinds of link still open their original bouquets: 12-character codes (before more flowers were added), and 15-character codes whose first 3 characters were chosen from English keywords in the message (a theme, a named flower, a colour wish). `flowers.js` still reads those characters.
 - **words:** the message, base64url-encoded, after the `#`. Browsers never send the `#` part to a server. The page only shows the words if they match the code. The sender can leave them out and send only the flowers.
+- **name:** optional. The sender's name, base64url-encoded, after the words and a `.` (`#<words>.<name>`; base64url has no `.`, so older links read as before). It is written on a gift tag tied to the ribbon, in a layer over the picture, and the recipient sees "<name> left you a note" instead of "Someone". It is not part of the fingerprint, so it never changes the bouquet.
 
 ## Flowers
 

@@ -58,7 +58,32 @@
     document.body.classList.toggle('dark', b.dark);
     Alive.attach(target);
     if (target._ink) target.append(target._ink.el); // the ink drawing stays on top of a fresh picture
+    drawTag(target);
     return b;
+  }
+
+  // The sender's name, written on a little gift tag tied to the ribbon. It is
+  // its own layer over the picture (same 800x1000 frame as flowers.js, tie
+  // point 400,775), so it shows in both styles and never changes the bouquet.
+  function setTag(target, name) {
+    target._tag = (name || '').trim().slice(0, 24);
+    drawTag(target);
+  }
+  function drawTag(target) {
+    let el = target.querySelector(':scope > .tag');
+    if (!target._tag || !target.querySelector('svg')) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'tag';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<svg viewBox="0 0 800 1000"><path class="string" d="M406 782C428 804 430 846 466 858"/>' +
+        '<g transform="translate(466 858) rotate(-9)"><path class="card"/><circle cx="21" cy="0" r="5.5"/><text x="38" y="10.5"></text></g></svg>';
+    }
+    target.append(el); // on top of the picture and of any ink drawing
+    const text = el.querySelector('text');
+    text.textContent = 'from ' + target._tag;
+    const w = Math.max(130, 58 + text.getComputedTextLength());
+    el.querySelector('.card').setAttribute('d', `M0 0L19 -27H${w - 6}Q${w} -27 ${w} -21V21Q${w} 27 ${w - 6} 27H19Z`);
   }
 
   // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
@@ -200,13 +225,15 @@
     const to = paper.getBoundingClientRect();
     const sx = from.width / to.width, sy = from.height / to.height;
     const tx = from.left + from.width / 2 - (to.left + to.width / 2), ty = from.top - to.top;
+    // the note rests slightly askew; a long one tilts less, so its corners stay on screen
+    const tilt = -Math.min(1, 300 / to.height);
     const done = paper.animate(
       quick ? [{ opacity: 0 }, { opacity: 1 }] : [
         { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 0, offset: 0 },
         { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 1, offset: 0.12 },
         { transform: `translate(0,${to.height * 0.25}px) scale(.62,.07) rotate(-4deg)`, opacity: 1, offset: 0.5 },
         { transform: 'translate(0,0) scale(.62,1) rotate(-2deg)', offset: 0.75 },
-        { transform: 'translate(0,0) scale(1,1) rotate(-1deg)', opacity: 1, offset: 1 },
+        { transform: `translate(0,0) scale(1,1) rotate(${tilt}deg)`, opacity: 1, offset: 1 },
       ],
       { duration: quick ? 300 : 1500, delay: quick ? 0 : 350, easing: 'cubic-bezier(.3,.6,.25,1)', fill: 'both' }
     );
@@ -264,7 +291,14 @@
 
     if (inkStyle) inkOn(stage, code);
 
-    const words = path ? unpackWords(location.hash.slice(1)) : null;
+    // the hash is the words, then optionally '.' and the sender's name (both base64url, which has no '.')
+    const [wordPart, namePart] = location.hash.slice(1).split('.');
+    const words = path ? unpackWords(wordPart) : null;
+    const from = path && namePart ? (unpackWords(namePart) || '').trim().slice(0, 24) : '';
+    if (from) {
+      setTag(stage, from);
+      $('hint').querySelector('span').textContent = from + ' left you a note';
+    }
     // only show words that really belong to this bouquet
     // (the fingerprint is the last 12 characters of every code, old or new)
     (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
@@ -292,7 +326,8 @@
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
       const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size) + 6 * paper;
-      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text);
+      const name = $('from').value.trim().slice(0, 24);
+      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
       $('copy').textContent = 'Copy link';
       // the send buttons open the app itself (no web page in between), with the link filled in
@@ -363,6 +398,11 @@
       else if (current) { $('linkrow').hidden = false; $('chosen').hidden = false; }
     };
     msg.addEventListener('input', fresh);
+    // the name only goes on the tag and in the link, so it updates straight away
+    $('from').addEventListener('input', () => {
+      setTag($('preview'), $('from').value);
+      setLink();
+    });
     make.addEventListener('click', async () => {
       await update();
       fresh();
