@@ -1,0 +1,86 @@
+{
+ "anemone": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "cosmos": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "dahlia": {
+  "aspect": 1.0,
+  "keep": false,
+  "tint": true,
+  "variants": 6
+ },
+ "daisy": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "delphinium": {
+  "aspect": 0.4,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "lavender": {
+  "aspect": 0.4,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "lily": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 6
+ },
+ "peony": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 6
+ },
+ "poppy": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "ranunculus": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "rose": {
+  "aspect": 1.0,
+  "keep": false,
+  "tint": true,
+  "variants": 6
+ },
+ "stock": {
+  "aspect": 0.4,
+  "keep": true,
+  "tint": true,
+  "variants": 4
+ },
+ "sunflower": {
+  "aspect": 1.0,
+  "keep": true,
+  "tint": false,
+  "variants": 6
+ },
+ "tulip": {
+  "aspect": 1.0,
+  "keep": false,
+  "tint": true,
+  "variants": 4
+ }
+}

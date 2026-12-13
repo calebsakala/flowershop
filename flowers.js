@@ -747,7 +747,8 @@
     const renderedHead = (key, r, c, salt) => {
       const R = opts.rendered && RENDERED[key];
       if (!R) return null;
-      const w = r * R.w, h = r * (R.h || R.w), v = xmur3(code + salt)() % R.v;
+      const g = R.side ? 1 : 1.12; // a real bunch is packed: the heads touch
+      const w = r * R.w * g, h = r * (R.h || R.w) * g, v = xmur3(code + salt)() % R.v;
       const at = `x="${n1(-w / 2)}" y="${n1(-h / 2)}" width="${n1(w)}" height="${n1(h)}"`;
       let s = '';
       if (R.tint) s += img(`${key}-${v}`, at, c);
@@ -891,11 +892,12 @@
       s.x = TX + Math.sin(s.th * DEG) * s.l;
       s.y = TY - Math.cos(s.th * DEG) * s.l;
       const d = stemPath(s);
-      stems += stemSvg(opts.rendered ? d.replace(/T.*$/, '') : d, 5, stemGreen);
+      stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), 3.2, adj(stemGreen, 0, 0, -6)) : stemSvg(d, 5, stemGreen);
     }
     for (const h of heads) {
       const d = stemPath(h);
-      stems += stemSvg(opts.rendered ? d.replace(/T.*$/, '') : d, h.r > 60 ? 8.5 : 6.5, adj(stemGreen, rng.jit(0, 10), 0, rng.jit(0, 4)));
+      const sc = adj(stemGreen, rng.jit(0, 10), 0, rng.jit(0, 4));
+      stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), h.r > 60 ? 5 : 4, adj(sc, 0, 0, -6)) : stemSvg(d, h.r > 60 ? 8.5 : 6.5, sc);
     }
 
     // spires

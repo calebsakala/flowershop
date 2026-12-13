@@ -79,7 +79,9 @@ def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
         for i in range(nu):
             f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
             for loop in f.loops:
-                loop[col] = (shade, shade, shade, 1)
+                p = loop.vert.co
+                m = shade * (1 - 0.02 * (1 + math.sin(p.x * 6 + p.z * 4 + ph[2]) * math.sin(p.z * 9 - p.x * 3 + ph[3])))
+                loop[col] = (m, m, m, 1)
 
 
 def strip(bm, pts, widths, normal_fn, col=1.0):
@@ -102,32 +104,32 @@ def strip(bm, pts, widths, normal_fn, col=1.0):
 
 def ribbon(bm, rnd, rw):
     """A satin band around the waist, a two-loop bow in front, and two tails."""
-    W = 0.3
+    W = 0.52
     # the band hugging the paper at the waist
     band = [Vector(((rw + 0.03) * math.cos(a), (rw + 0.03) * math.sin(a), 0.02 * math.sin(3 * a)))
             for a in [TAU * k / 48 for k in range(49)]]
     strip(bm, band, W, lambda k, p, tg: Vector((0, 0, 1)))
     knot = Vector((0, -rw - 0.09, 0.0))
-    # loops: teardrops leaning toward the camera so we see into them
+    # loops: satin turned so its width runs front to back, tipped toward the
+    # camera, so each loop reads as a full teardrop with its inside showing
+    tip = Matrix.Rotation(rad(-38), 3, 'X')
     for side in (-1, 1):
-        L = rnd.uniform(1.0, 1.2)
-        lift = rnd.uniform(0.18, 0.3)
-        pts = []
-        for k in range(41):
-            s = k / 40
-            ang = TAU * s
-            x = side * L * (0.5 - 0.5 * math.cos(ang)) * (1 + 0.12 * math.sin(ang))
-            z = 0.36 * L * math.sin(ang) + lift * (0.5 - 0.5 * math.cos(ang))
-            y = -0.22 * (0.5 - 0.5 * math.cos(ang)) * (1 - 0.6 * abs(math.sin(ang)))
-            pts.append(knot + Vector((x, y, z)))
+        L = rnd.uniform(1.2, 1.4)
+        lift = rnd.uniform(0.15, 0.28)
+        loc = []
+        for k in range(49):
+            ang = TAU * k / 48
+            x = side * L * (0.5 - 0.5 * math.cos(ang)) * (1 + 0.1 * math.sin(ang))
+            z = 0.42 * L * math.sin(ang) * (0.55 + 0.45 * (0.5 - 0.5 * math.cos(ang))) + lift * (0.5 - 0.5 * math.cos(ang))
+            loc.append(Vector((x, 0, z)))
+        pts = [knot + tip @ v for v in loc]
+        c = knot + tip @ Vector((side * L * 0.55, 0, lift * 0.6 + 0.05))
 
-        def nrm(k, p, tg, side=side):
-            # the loop's inside faces the middle; tilt it toward the camera
-            c = knot + Vector((side * 0.45, -0.1, 0.12))
-            v = (c - p)
+        def nrm(k, p, tg, c=c):
+            v = c - p
             v = v - tg * v.dot(tg)
-            return (v.normalized() + Vector((0, -0.9, 0))).normalized()
-        strip(bm, pts, lambda t: W * (0.75 + 0.25 * math.sin(math.pi * t)), nrm)
+            return v.normalized()
+        strip(bm, pts, lambda t: W * (0.8 + 0.2 * math.sin(math.pi * t)), nrm)
     # tails hanging down, slightly apart, with a gentle twist and V-cut ends
     for side in (-1, 1):
         L = rnd.uniform(1.4, 1.75)
@@ -138,13 +140,13 @@ def ribbon(bm, rnd, rw):
         def nrm(k, p, tg, tw=tw):
             a = tw * math.sin(k / 30 * math.pi)
             return Vector((math.sin(a), -math.cos(a), 0))
-        rows = strip(bm, pts, W * 0.95, nrm)
+        rows = strip(bm, pts, W * 0.9, nrm)
         # V-cut: pull the end's middle up by moving the last row's inner corner
         a, b = rows[-1]
         mid = (a.co + b.co) / 2
         (a if side > 0 else b).co = mid + Vector((0, 0, 0.18))
     # the knot
-    vs = F.sphere(bm, knot + Vector((0, -0.02, 0.01)), 0.11, (1.15, 0.6, 0.95), 14, 8)
+    vs = F.sphere(bm, knot + Vector((0, -0.04, 0.03)), 0.15, (1.1, 0.7, 1.25), 16, 10)
     F.paint(bm, {f for v in vs for f in v.link_faces}, 0.9)
 
 
@@ -176,20 +178,20 @@ def wrap_variant(rnd, n):
     for k in range(2):
         span = rad(rnd.uniform(118, 140))
         mid = rad(90 + rnd.uniform(-25, 25) + (-34 if k == 0 else 34))
-        peak = rnd.uniform(3.6, 4.4)
+        peak = rnd.uniform(4.9, 5.6) - 0.5 * k
         c1, c2 = mid - span * rnd.uniform(0.25, 0.4), mid + span * rnd.uniform(0.25, 0.4)
         top = (lambda a, mid=mid, peak=peak, c1=c1, c2=c2:
-               peak - 1.6 * (1 - math.sin(a)) ** 1.2 - 0.5
-               + 0.9 * math.exp(-((a - c1) / 0.22) ** 2) + 0.75 * math.exp(-((a - c2) / 0.25) ** 2))
+               peak - 2.2 * (1 - math.sin(a)) ** 1.2 - 0.5
+               + 1.5 * math.exp(-(abs(a - c1) / 0.2) ** 1.3) + 1.25 * math.exp(-(abs(a - c2) / 0.22) ** 1.3))
         sheet(P.tint, rnd, mid - span / 2 - rad(40), mid + span / 2 + rad(40), top,
-              flare=0.66 + 0.05 * k, pleats=6 + k, amp=0.16, crinkle=0.02, curl=0.4)
+              flare=0.56 + 0.04 * k, pleats=5 + k, amp=0.2, crinkle=0.012, curl=0.4)
     parts['back'] = P
     # inner tissue: softer, more crinkled, a little smaller, peeking out
     P = F.Parts()
-    peak = rnd.uniform(3.1, 3.6)
+    peak = rnd.uniform(4.5, 5.0)
     sheet(P.tint, rnd, rad(-30), rad(210),
           lambda a: peak - 1.3 * (1 - math.sin(a)) ** 1.1 + 0.12 * math.sin(5 * a),
-          rw=rw - 0.03, flare=0.6, pleats=11, amp=0.1, crinkle=0.05, curl=0.25, shade=0.95)
+          rw=rw - 0.03, flare=0.52, pleats=11, amp=0.12, crinkle=0.04, curl=0.08, shade=0.95)
     parts['inner'] = P
     # stems below the paper
     P = F.Parts()
@@ -200,10 +202,10 @@ def wrap_variant(rnd, n):
     slant = rnd.choice((-1, 1))
     for k, (a0, a1) in enumerate(((rad(178), rad(292)), (rad(248), rad(364)))):
         s = slant * (1 if k == 0 else -1)
-        lowc = rnd.uniform(0.75, 1.0) + 0.12 * k
-        top = lambda a, s=s, lowc=lowc: lowc + 1.35 * abs(math.cos(a)) ** 1.4 + 0.45 * s * math.cos(a)
-        sheet(P.tint, rnd, a0, a1, top, rw=rw + 0.03 + 0.02 * k, flare=0.55, pleats=5,
-              amp=0.08, crinkle=0.02, curl=0.25)
+        lowc = rnd.uniform(0.95, 1.2) + 0.15 * k
+        top = lambda a, s=s, lowc=lowc: lowc + 1.9 * abs(math.cos(a)) ** 1.3 + 0.55 * s * math.cos(a)
+        sheet(P.tint, rnd, a0, a1, top, rw=rw + 0.03 + 0.02 * k, flare=0.5, pleats=4,
+              amp=0.07, crinkle=0.006, curl=0.3)
     parts['front'] = P
     P = F.Parts()
     ribbon(P.tint, rnd, rw + 0.05)
@@ -350,14 +352,15 @@ def sprig_breath(rnd):
         pts = F.curve(p, d, L, 0.05, 5)
         F.tube(P.k(stem), pts, 0.012 + 0.008 * depth, 0.01, 4)
         if depth == 0:
-            for _ in range(rnd.randint(9, 15)):
-                c = pts[-1] + Vector((rnd.uniform(-0.16, 0.16), rnd.uniform(-0.16, 0.16), rnd.uniform(-0.08, 0.14)))
-                F.sphere(P.k(white), c, rnd.uniform(0.045, 0.065), (1, 1, 0.8), 8, 5)
+            for _ in range(rnd.randint(12, 18)):
+                c = pts[-1] + Vector((rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.05), rnd.uniform(-0.1, 0.16)))
+                vs = F.sphere(P.k(white), c, rnd.uniform(0.05, 0.07), (1, 1, 0.8), 8, 5)
+                F.paint(P.k(white), {f for v in vs for f in v.link_faces}, 1.0)
             return
         for _ in range(rnd.randint(2, 3)):
-            nd = (d + Vector((rnd.uniform(-1.0, 1.0), rnd.uniform(-0.5, 0.5), 0.35))).normalized()
+            nd = (d + Vector((rnd.uniform(-0.8, 0.8), rnd.uniform(-0.3, 0.3), 0.6))).normalized()
             branch(pts[-1], nd, L * rnd.uniform(0.55, 0.75), depth - 1)
-    branch(Vector((0, 0, 0)), Vector((0, 0, 1)), 2.0, 5)
+    branch(Vector((0, 0, 0)), Vector((0, 0, 1)), 1.9, 4)
     return P
 
 
@@ -398,6 +401,11 @@ def render_sprig(kind, n, P):
     samples = int(os.environ.get('SAMPLES', 16 if PREVIEW else 48))
     F.setup_scene(*res, samples)
     sc = bpy.context.scene
+    vs = [v for bm in [P.tint] + list(P.keep.values()) for v in bm.verts]
+    if vs:
+        k = min(1.0, 1.4 / max(abs(v.co.x) for v in vs), 5.15 / max(v.co.z for v in vs))
+        for v in vs:
+            v.co *= k
     obs = F.to_objects(P)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     cam.data.type = 'ORTHO'
