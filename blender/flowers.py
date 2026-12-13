@@ -507,6 +507,8 @@ def frame(sc, obs, tilt_deg, centred):
     # Blender's ortho_scale spans the longer side of the image
     span = max(2 * hx, 2 * hy * aspect) if rx >= ry else max(2 * hy, 2 * hx / aspect)
     span *= 1.04
+    if sc.camera:
+        bpy.data.objects.remove(sc.camera)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     cam.data.type = 'ORTHO'
     cam.data.ortho_scale = span
@@ -524,7 +526,9 @@ def render(name, n, parts, tilt, res, samples, centred=True, petals_keep=None, s
     so it faces `direction` (degrees clockwise from the top of the image)
     while the lights stay where they are: the three-quarter views."""
     sc = bpy.context.scene
-    obs = to_objects(parts, petals_keep)
+    # parts may be objects already built (several views of one flower)
+    obs = to_objects(parts, petals_keep) if isinstance(parts, Parts) else parts
+    sc.render.resolution_x, sc.render.resolution_y = res
     turn = Quaternion((0, 0, 1), spin)
     if lean:
         T, a = rad(lean[0]), rad(lean[1])
@@ -545,14 +549,18 @@ def render(name, n, parts, tilt, res, samples, centred=True, petals_keep=None, s
     mask = None
     if has_keep and has_tint:
         white, black = mat_flat(1.0), mat_flat(0.0)
+        mats = [ob.data.materials[0] for ob, _ in obs]
         for ob, t in obs:
             ob.data.materials[0] = white if t else black
-        sc.cycles.samples = 16
-        sc.cycles.use_denoising = False
-        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
+        amb = sc.world.node_tree.nodes['Background'].inputs['Strength']
+        was = (sc.cycles.samples, sc.cycles.use_denoising, amb.default_value)
+        sc.cycles.samples, sc.cycles.use_denoising, amb.default_value = 16, False, 0
         mask = os.path.join(OUT, f'.{name}-{n}-mask.png')
         sc.render.filepath = mask
         bpy.ops.render.render(write_still=True)
+        sc.cycles.samples, sc.cycles.use_denoising, amb.default_value = was
+        for (ob, _), m in zip(obs, mats):
+            ob.data.materials[0] = m
 
     from PIL import Image, ImageChops
     im = Image.open(full).convert('RGBA')
@@ -1348,38 +1356,34 @@ def main(names):
             res = (int(res[0] * k), int(res[1] * k))
             lean_res = (int(os.environ['SIZE']),) * 2
         info, leans = {}, 0
-
-        def shoot(n, label, res, tilt, lean=None):
-            seed, openness, _ = variants[n]
+        for n, (seed, openness, tilt) in enumerate(variants):
+            lean_dirs = [(d, a) for d, a in enumerate(LEAN_DIRS) if not (PREVIEW and d % 2)]
+            want_top = views in ('all', 'top')
+            want_lean = views in ('all', 'lean') and n < LEAN_VARIANTS
+            if not (want_top or want_lean):
+                continue
+            # build the flower once, then photograph it from every side
             rnd = random.Random(f'{name}:{seed}')
             parts, opts = fn(rnd, openness)
             centred = opts.get('centred', True)
+            spin = (rnd.uniform(-opts['spin'], opts['spin']) if 'spin' in opts
+                    else rnd.uniform(0, TAU) if centred else rnd.uniform(-0.3, 0.3))
             if centred and opts.get('base', True):
                 # the shaded underside of the head, so that no daylight shows
                 # between the petals when it is seen from the side
                 r, z = opts.get('base', True) if opts.get('base', True) is not True else (0.34, -0.34)
                 vs = sphere(parts.tint, Vector((0, 0, z)), r, (1, 1, 0.5), 16, 8)
                 paint(parts.tint, {f for v in vs for f in v.link_faces}, 0.3)
-            spin = (rnd.uniform(-opts['spin'], opts['spin']) if 'spin' in opts
-                    else rnd.uniform(0, TAU) if centred else rnd.uniform(-0.3, 0.3))
-            if lean is not None:
-                if not centred:
-                    return None
-                spin += rad(lean[1]) * (0 if 'spin' in opts else 1.7)  # a different side of the flower each way
             setup_scene(*res, samples)
-            return render(name, label, parts, tilt, res, samples, centred=centred,
-                          petals_keep=opts.get('petals_keep'), spin=spin, lean=lean)
-
-        for n, (seed, openness, tilt) in enumerate(variants):
-            if views in ('all', 'top'):
-                info = shoot(n, n, res, tilt)
-            if views in ('all', 'lean') and n < LEAN_VARIANTS:
-                for d, a in enumerate(LEAN_DIRS):
-                    if PREVIEW and d % 2:
-                        continue
-                    if shoot(n, f't{d}-{n}', lean_res, 0, (LEAN, a)) is None:
-                        break
-                    leans = n + 1
+            obs = to_objects(parts, opts.get('petals_keep'))
+            if want_top:
+                info = render(name, n, obs, tilt, res, samples, centred=centred, spin=spin)
+            if want_lean and centred:
+                for d, a in lean_dirs:
+                    # a different side of the flower each way
+                    render(name, f't{d}-{n}', obs, 0, lean_res, samples, spin=spin + rad(a) * (0 if 'spin' in opts else 1.7),
+                           lean=(LEAN, a))
+                leans = n + 1
         if not PREVIEW:
             entry = dict(manifest.get(name, {}), variants=len(variants), aspect=round(res[0] / res[1], 4))
             entry.update(info or {})
