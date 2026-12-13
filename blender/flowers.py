@@ -964,7 +964,7 @@ def hydrangea(rnd, o):
                         shade=lambda u, v, s, k=k: k * (0.62 + 0.38 * min(1.0, v * 2.2)) * (1 - 0.07 * (0.5 + 0.5 * math.cos(u * 9))))
         M = orient(vs, pos, face, rnd.uniform(0, TAU))
         sphere(P.k(bead), Vector((0, 0, 0.012)), 0.021, (1, 1, 0.9), 6, 4, M=M)
-    return P, {}
+    return P, {'base': None}
 
 
 def bract_hw(v):
@@ -1007,7 +1007,7 @@ def protea(rnd, o):
         pts = [p0 + nrm * 0.035 * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
         c = deep if rr < R * 0.2 else (silk, silk2)[i % 3 == 0]
         tube(P.k(c), pts, 0.009, 0.004, 4)
-    return P, {}
+    return P, {'base': (0.62, -0.52)}
 
 
 def chrysanthemum(rnd, o):
@@ -1176,7 +1176,7 @@ def orchid(rnd, o):
               phi=a, shade=lip, nu=8, nv=8)
     sphere(P.k(hsl(50, 30, 92)), Vector((0, 0.04, 0.1)), 0.07, (0.8, 1.3, 0.8), 10, 6)
     sphere(P.k(hsl(48, 90, 55)), Vector((0, -0.1, 0.1)), 0.035, (1.3, 1, 0.6), 8, 5)
-    return P, {'spin': 0.3}
+    return P, {'spin': 0.3, 'base': None}
 
 
 def calla(rnd, o):
@@ -1346,6 +1346,12 @@ def main(names):
             rnd = random.Random(f'{name}:{seed}')
             parts, opts = fn(rnd, openness)
             centred = opts.get('centred', True)
+            if centred and opts.get('base', True):
+                # the shaded underside of the head, so that no daylight shows
+                # between the petals when it is seen from the side
+                r, z = opts.get('base', True) if opts.get('base', True) is not True else (0.34, -0.34)
+                vs = sphere(parts.tint, Vector((0, 0, z)), r, (1, 1, 0.5), 16, 8)
+                paint(parts.tint, {f for v in vs for f in v.link_faces}, 0.3)
             spin = (rnd.uniform(-opts['spin'], opts['spin']) if 'spin' in opts
                     else rnd.uniform(0, TAU) if centred else rnd.uniform(-0.3, 0.3))
             if lean is not None:
