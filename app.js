@@ -150,105 +150,29 @@
   }
 
   // ---------- the reveal: flowers unravel, the wrap becomes the note ----------
-  const OIL =
-    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="oil" x="-5%" y="-5%" width="110%" height="110%">` +
-    `<feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="7" result="t"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="t" scale="26" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
-    `<feMorphology operator="dilate" radius="2.2" in="d" result="m"/>` +
-    `<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="g"/>` +
-    `<feDisplacementMap in="m" in2="g" scale="5" result="b"/><feGaussianBlur in="b" stdDeviation="1.1"/>` +
-    `</filter></svg>`;
 
+  // "Read it": the note opens straight away over the bouquet, no animation to wait through
   function unravel(stage, b, words) {
-    const svg = stage.querySelector('svg');
-    const ribbon = svg.querySelector('.ribbon');
-    const from = (ribbon.querySelector('.bowbox') || ribbon).getBoundingClientRect();
-    const quick = still();
-
-    // a painted memory of these exact flowers, behind the paper
-    $('painting').innerHTML = OIL + b.svg.split(b.uid).join(b.uid + 'p');
-    $('painting').querySelector('svg:last-child').style.filter = 'url(#oil) saturate(.7) contrast(.92) brightness(1.06)';
     $('words').textContent = words;
     $('sign').textContent = b.meanings.length
       ? b.meanings.slice(0, 4).map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ')
       : sentence(b.names) + ', for you.';
     const reveal = $('reveal');
     reveal.hidden = false;
-    reveal.classList.remove('open');
+    reveal.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('reading');
-
-    if (!quick) {
-      // blooms fly apart from the tie point, greenery falls open
-      const TX = 400, TY = 775;
-      svg.querySelectorAll('.bloom').forEach((el, i) => {
-        const x = +el.dataset.x, y = +el.dataset.y;
-        const dx = x - TX, dy = y - TY, d = Math.hypot(dx, dy) || 1;
-        const dist = 260 + Math.random() * 260;
-        el.style.transformBox = 'view-box';
-        el.style.transformOrigin = `${x}px ${y}px`;
-        el.animate(
-          [
-            { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
-            { transform: `translate(${(dx / d) * dist}px,${(dy / d) * dist - 120}px) rotate(${(Math.random() - 0.5) * 140}deg) scale(${0.8 + Math.random() * 0.5})`, opacity: 0 },
-          ],
-          { duration: 1100 + Math.random() * 500, delay: 40 + i * 22, easing: 'cubic-bezier(.45,0,.7,.4)', fill: 'forwards' }
-        );
-      });
-      svg.querySelectorAll('.sway').forEach((el) => {
-        el.style.transformBox = 'view-box';
-        el.style.transformOrigin = `${TX}px ${TY}px`;
-        const side = Math.random() < 0.5 ? -1 : 1;
-        el.animate(
-          [{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `rotate(${side * (40 + Math.random() * 50)}deg)`, opacity: 0 }],
-          { duration: 1200 + Math.random() * 400, delay: 150 + Math.random() * 250, easing: 'cubic-bezier(.5,0,.75,.5)', fill: 'forwards' }
-        );
-      });
-      ribbon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 450, fill: 'forwards' });
-      // the paper wrap loosens and falls away
-      svg.querySelectorAll('.wrap').forEach((el, i) => {
-        el.style.transformBox = 'view-box';
-        el.style.transformOrigin = '400px 775px';
-        el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${1.12 + i * 0.06}) translateY(${40 + i * 30}px)`, opacity: 0 }],
-          { duration: 1000, delay: 250 + i * 120, easing: 'cubic-bezier(.4,0,.7,.5)', fill: 'forwards' });
-      });
-      svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 800, fill: 'forwards' });
-    }
-
-    // the painting and wash come up behind
-    $('painting').animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 0.95, transform: 'scale(1)' }],
-      { duration: quick ? 1 : 1800, delay: quick ? 0 : 700, easing: 'ease-out', fill: 'forwards' });
-    $('wash').animate([{ opacity: 0 }, { opacity: 0.4 }], { duration: quick ? 1 : 1800, delay: quick ? 0 : 700, fill: 'forwards' });
-
-    // the bow becomes the paper: it starts as the knot, unfolds to the note
     const paper = $('paper');
-    const to = paper.getBoundingClientRect();
-    const sx = from.width / to.width, sy = from.height / to.height;
-    const tx = from.left + from.width / 2 - (to.left + to.width / 2), ty = from.top - to.top;
     // the note rests slightly askew; a long one tilts less, so its corners stay on screen
-    const tilt = -Math.min(1, 300 / to.height);
-    const done = paper.animate(
-      quick ? [{ opacity: 0 }, { opacity: 1 }] : [
-        { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 0, offset: 0 },
-        { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 1, offset: 0.12 },
-        { transform: `translate(0,${to.height * 0.25}px) scale(.62,.07) rotate(-4deg)`, opacity: 1, offset: 0.5 },
-        { transform: 'translate(0,0) scale(.62,1) rotate(-2deg)', offset: 0.75 },
-        { transform: `translate(0,0) scale(1,1) rotate(${tilt}deg)`, opacity: 1, offset: 1 },
-      ],
-      { duration: quick ? 300 : 1500, delay: quick ? 0 : 350, easing: 'cubic-bezier(.3,.6,.25,1)', fill: 'both' }
-    );
-    setTimeout(() => reveal.classList.add('open'), quick ? 0 : 1500); // words surface as it flattens
-    done.finished.catch(() => {});
+    paper.style.transform = `rotate(${-Math.min(1, 300 / paper.getBoundingClientRect().height)}deg)`;
+    reveal.classList.add('open');
   }
 
-  function closeReveal(stage, code) {
+  function closeReveal() {
     $('reveal').hidden = true;
+    $('reveal').classList.remove('open');
     document.body.style.overflow = '';
     document.body.classList.remove('reading');
-    $('painting').getAnimations().forEach((a) => a.cancel());
-    $('wash').getAnimations().forEach((a) => a.cancel());
-    $('paper').getAnimations().forEach((a) => a.cancel());
-    return show(stage, code);
   }
 
   // The sender's choices travel inside the code: style (realistic, ink), how
@@ -304,19 +228,13 @@
     (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
       if (c !== code.slice(-12)) return;
       $('hint').hidden = false;
-      let opening = false;
       const open = () => {
-        if (opening || !$('reveal').hidden) return;
-        opening = true;
-        setTimeout(() => {
-          unravel(stage, b, words.trim());
-          opening = false;
-        }, still() ? 0 : 280); // let the ruffle start first
+        if ($('reveal').hidden) unravel(stage, b, words.trim());
       };
       stage.addEventListener('ruffle', open);
       $('hint').addEventListener('click', open);
-      $('back').addEventListener('click', () => (b = closeReveal(stage, code)));
-      addEventListener('keydown', (e) => e.key === 'Escape' && !$('reveal').hidden && (b = closeReveal(stage, code)));
+      $('back').addEventListener('click', closeReveal);
+      addEventListener('keydown', (e) => e.key === 'Escape' && !$('reveal').hidden && closeReveal());
     });
   } else {
     $('compose').hidden = false;

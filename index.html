@@ -157,9 +157,7 @@
 
   /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
   #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
-  #reveal .painting { position: fixed; inset: -4%; display: grid; place-items: center; opacity: 0; pointer-events: none; }
-  #reveal .painting svg { width: 100%; height: 100%; }
-  #reveal .wash { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+  #reveal .wash { position: fixed; inset: 0; background: var(--bg); opacity: .7; pointer-events: none; }
   .paper {
     position: relative; width: min(560px, 100%); padding: clamp(1.8rem, 6vw, 3.2rem) clamp(1.5rem, 6vw, 3.4rem) clamp(1.6rem, 5vw, 2.6rem);
     color: #3a2f2a; border-radius: 3px; transform-origin: 50% 0;
@@ -178,7 +176,7 @@
   .paper .again { margin-top: 1.4rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
   .paper .again button { background: #3a2f2a; color: #fbf6ec; }
   .paper > * { opacity: 0; }
-  #reveal.open .paper > * { opacity: 1; transition: opacity .7s ease; }
+  #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
 </style>
 </head>
 <body>
@@ -227,7 +225,6 @@
   </main>
 
   <div id="reveal" hidden>
-    <div class="painting" id="painting"></div>
     <div class="wash" id="wash"></div>
     <article class="paper" id="paper">
       <p class="words" id="words"></p>

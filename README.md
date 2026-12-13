@@ -1,6 +1,6 @@
 # Flowershop
 
-Write a message, get a link. The link opens a bouquet drawn from a fingerprint of the words, and the recipient taps it to unfold the note.
+Write a message, get a link. The link opens a bouquet drawn from a fingerprint of the words, and the recipient taps it to read the note.
 
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
