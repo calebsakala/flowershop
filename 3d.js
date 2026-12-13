@@ -43,30 +43,46 @@ key.shadow.normalBias = 0.05;
 scene.add(key);
 
 // flat bands of light instead of smooth shading
-const bands = new THREE.DataTexture(new Uint8Array([150, 150, 205, 205, 250, 255]), 6, 1, THREE.RedFormat);
-bands.minFilter = bands.magFilter = THREE.NearestFilter;
-bands.needsUpdate = true;
+const ramp = (steps) => {
+  const t = new THREE.DataTexture(new Uint8Array(steps), steps.length, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter;
+  t.needsUpdate = true;
+  return t;
+};
+const bands = ramp([165, 165, 215, 215, 255, 255]);
+const paperBands = ramp([205, 205, 232, 232, 255, 255]); // paper is pale: it shades gently
 const mats = new Map();
-const toon = (color, shaded) => {
-  const k = color.getHexString() + (shaded ? 's' : '');
-  if (!mats.has(k)) mats.set(k, new THREE.MeshToonMaterial({ color, gradientMap: bands, vertexColors: !!shaded, side: THREE.DoubleSide }));
+const toon = (color, shaded, paper) => {
+  const k = color.getHexString() + (shaded ? 's' : '') + (paper ? 'p' : '');
+  if (!mats.has(k)) mats.set(k, new THREE.MeshToonMaterial({ color, gradientMap: paper ? paperBands : bands, vertexColors: !!shaded, side: THREE.DoubleSide }));
   return mats.get(k);
 };
+// In the pass that finds the ink lines, petals show their true surface, so
+// folds get lines; greenery is one flat value per sprig, so a fern gets an
+// outline, not a scribble.
+const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+let flatCount = 0;
+const flatMat = () => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL((flatCount++ * 0.381) % 1, 0.6, 0.5), side: THREE.DoubleSide });
 
 // ---------- models ----------
 const loader = new GLTFLoader();
 const cache = new Map();
 const load = (name) => cache.get(name) || cache.set(name, loader.loadAsync(`/models/${name}.glb`).then((g) => g.scene)).get(name);
 // a copy of a model, coloured: `tint` parts take `color`, the rest the colour in their name
-function copy(model, color, named = {}) {
+const meshes = [];
+function copy(model, color, named = {}, outlineOnly = false) {
   const o = model.clone(true);
+  const lineMat = outlineOnly ? flatMat() : normalMat;
   o.traverse((m) => {
     if (!m.isMesh) return;
     const [kind, h] = m.name.split('_');
-    m.material = named[kind] ? toon(named[kind], true)
+    m.material = named[kind] ? toon(named[kind], true, kind !== 'ribbon')
       : kind === 'tint' ? toon(color, true)
       : toon(hex(h), kind === 'leaf');
+    m.userData.colour = m.material;
+    m.userData.line = lineMat;
     m.castShadow = m.receiveShadow = true;
+    meshes.push(m);
   });
   return o;
 }
@@ -84,15 +100,17 @@ const heads = [];
 async function build() {
   const names = new Set(['wrap', ...L.heads.map((h) => h.key), ...L.spikes.map((s) => s.key), ...L.sprays.map((s) => 'sprig-' + s.kind)]);
   const got = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
-  const stemMat = toon(hsl(L.greens[0], -8), false);
+  const stemMat = toon(hsl(L.greens[0], -8), false), stemLine = flatMat();
 
   // the wrap: paper behind and in front, tissue, ribbon, the cut stems
-  bunch.add(copy(got.wrap, null, { back: hsl(L.wrap.outer), front: hsl(L.wrap.outer), inner: hsl(L.wrap.inner), ribbon: hsl(L.wrap.ribbon, -6) }));
+  const wrap = copy(got.wrap, null, { back: hsl(L.wrap.outer), front: hsl(L.wrap.outer), inner: hsl(L.wrap.inner), ribbon: hsl(L.wrap.ribbon, -6) });
+  wrap.traverse((m) => m.name === 'front' && m.scale.set(1, 0.8, 1)); // the front fold sits lower, so the flowers spill over it
+  bunch.add(wrap);
 
   // greenery fans out behind the flowers, leaning back
   const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.32);
   for (const s of L.sprays) {
-    const o = copy(got['sprig-' + s.kind], s.c ? hsl(s.c) : null);
+    const o = copy(got['sprig-' + s.kind], s.c ? hsl(s.c) : null, {}, true);
     o.quaternion.copy(lean).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s.th * DEG))
       .multiply(new THREE.Quaternion().setFromAxisAngle(UP, (rnd() - 0.5) * 1.2));
     o.scale.setScalar(s.L / 100 / 5);
@@ -118,11 +136,14 @@ async function build() {
     o.quaternion.copy(q);
     pivot.add(o);
     bunch.add(pivot);
-    heads.push({ pivot, at: p, phase: rnd() * 6.283, speed: 0.5 + rnd() * 0.6, lean: new THREE.Vector2() });
+    pivot.scale.setScalar(0.001);
+    heads.push({ pivot, at: p, phase: rnd() * 6.283, speed: 0.5 + rnd() * 0.6, lean: new THREE.Vector2(), born: 0.25 + heads.length * 0.07 });
     // its stem, curving down to the tie
     const curve = new THREE.QuadraticBezierCurve3(base, new THREE.Vector3(p.x * 0.3, p.y * 0.45, p.z * 0.35), new THREE.Vector3(p.x * 0.04, 0, 0));
     const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, spike ? 0.022 : 0.03, 5), stemMat);
     stem.castShadow = stem.receiveShadow = true;
+    stem.userData = { colour: stemMat, line: stemLine };
+    meshes.push(stem);
     bunch.add(stem);
   };
   L.spikes.forEach((s) => add(s, true));
@@ -134,7 +155,6 @@ async function build() {
 const target = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
 const colourRT = target(), normalRT = target();
 normalRT.depthTexture = new THREE.DepthTexture(4, 4);
-const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 const ink = new THREE.ShaderMaterial({
   transparent: true, depthTest: false,
   uniforms: { tColour: { value: colourRT.texture }, tNormal: { value: normalRT.texture }, tDepth: { value: normalRT.depthTexture },
@@ -148,13 +168,16 @@ const ink = new THREE.ShaderMaterial({
       vec4 c = texture2D(tColour, v);
       vec3 n = texture2D(tNormal, v).rgb; float d = texture2D(tDepth, v).r;
       float en = 0., ed = 0.;
+      // the pen wobbles a little, and presses harder in places
+      vec2 w = vec2(sin(v.y * 310. + v.x * 40.), cos(v.x * 290. - v.y * 50.)) * px * .45;
+      float press = .85 + .3 * sin(v.x * 37. + v.y * 23.);
       for (int i = 0; i < 4; i++) {
         vec2 o = (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * px;
-        en += length(n - texture2D(tNormal, v + o).rgb);
-        ed += abs(d - texture2D(tDepth, v + o).r);
+        en += length(n - texture2D(tNormal, v + o + w).rgb);
+        ed += abs(d - texture2D(tDepth, v + o * 1.7 * press + w).r);   // outlines are heavier than folds
       }
       // a line where the surface turns sharply or one thing passes in front of another
-      float line = max(smoothstep(.55, 1.1, en) * .75, smoothstep(.0012, .004, ed));
+      float line = max(smoothstep(.6, 1.15, en) * .62, smoothstep(.0012, .004, ed));
       float a = max(c.a, line);
       vec3 col = mix(toSRGB(c.rgb / max(c.a, 1e-3)), ink, line * .9);
       col *= .96 + .08 * hash(floor(gl_FragCoord.xy / 1.5));   // grain in the colour
@@ -189,8 +212,10 @@ addEventListener('pointerleave', () => { ptr.set(0, 0); near = null; });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const proj = new THREE.Vector3();
 
+let t0 = null;
 function frame(ms) {
   const t = ms / 1000;
+  if (t0 === null) t0 = t;
   turn.lerp(ptr, 0.06);
   bunch.rotation.set(-turn.y * 0.14, turn.x * 0.42, 0);
   for (const h of heads) {
@@ -203,16 +228,19 @@ function frame(ms) {
     h.lean.lerp(want, 0.08);
     const sway = reduced ? 0 : Math.sin(t * h.speed + h.phase) * 0.025;
     h.pivot.rotation.set(-h.lean.y + sway * 0.6, 0, -h.lean.x + sway);
+    // the heads open one after another when the page loads
+    const g = reduced ? 1 : Math.min(1, Math.max(0, (t - t0 - h.born) / 0.7));
+    h.pivot.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - g, 3) * (1 + 0.25 * Math.sin(g * 3.1416))));
   }
   renderer.setRenderTarget(colourRT);
   renderer.setClearColor(0x000000, 0);
   renderer.clear();
   renderer.render(scene, camera);
-  scene.overrideMaterial = normalMat;
+  for (const m of meshes) m.material = m.userData.line;
   renderer.setRenderTarget(normalRT);
   renderer.clear();
   renderer.render(scene, camera);
-  scene.overrideMaterial = null;
+  for (const m of meshes) m.material = m.userData.colour;
   renderer.setRenderTarget(null);
   renderer.clear();
   renderer.render(flat, still);
