@@ -31,6 +31,34 @@
     for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   };
+  // Long messages are compressed so the link stays short: Messages, for one,
+  // stops treating a long link as one link and cuts it at the #. Deflate with a
+  // fixed list of common words (fflate, vendored); a compressed message starts
+  // with '~', which base64url never uses. NEVER change WORDS: links already
+  // sent are unpacked with it.
+  const WORDS = new TextEncoder().encode("szeretlek köszönöm boldog születésnapot nagyon hiányzol te vagy gracias te quiero feliz cumpleaños te amo mucho merci je t'aime joyeux anniversaire danke ich liebe dich alles gute zum geburtstag obrigado eu te amo ti amo grazie buon compleanno congratulations on your happy anniversary merry christmas happy new year get well soon thinking of you sorry for your loss i'm so proud of youi am so proud of youi don't know what i would do without youthank you for everythingthank you for being i just wanted to say i wanted to tell you i can't wait to see youi miss you so muchyou mean the world to mei love you so muchevery single dayfor the rest of my lifeno matter whatalways and foreverwith all my heartfrom the bottom of my heartbeautiful wonderful amazing special together forever always never because really little something everything someone anyone thought thinking feeling remember birthday morning tonight tomorrow today yesterday weekend friend family mom dad baby babe darling sweetheart honey dear love, xoxo heart smile laugh happy sorry please thanks thank you proud of you miss you love you see you with you for you to you about you have been has been would be could be will be want to going to need to have to know that hope you i hope i know i think i feel i want i wish i'm i am i was i have i will i can you are you're it's that's don't can't what when where which there their they them this that with have from your just like more much very so much all the one of in the of the to the on the and the for the is the at the and i but i that i if you and you you and me and the and you for are but not all was can our out one day year time life love my me we us it is in to of a I I'm I love youLove you. I , and ! . ");
+  const packMessage = (text) => {
+    const plain = packWords(text);
+    try {
+      const z = fflate.deflateSync(new TextEncoder().encode(text), { level: 9, dictionary: WORDS });
+      let bin = '';
+      for (const b of z) bin += String.fromCharCode(b);
+      const packed = '~' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return packed.length < plain.length ? packed : plain;
+    } catch (e) {
+      return plain;
+    }
+  };
+  const unpackMessage = (s) => {
+    if (!s || s[0] !== '~') return unpackWords(s);
+    try {
+      const bin = atob(s.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
+      const z = fflate.inflateSync(Uint8Array.from(bin, (c) => c.charCodeAt(0)), { dictionary: WORDS });
+      return new TextDecoder('utf-8', { fatal: true }).decode(z);
+    } catch (e) {
+      return null;
+    }
+  };
   const unpackWords = (s) => {
     try {
       const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
@@ -223,7 +251,7 @@
 
     // the hash is the words, then optionally '.' and the sender's name (both base64url, which has no '.')
     const [wordPart, namePart] = location.hash.slice(1).split('.');
-    const words = path ? unpackWords(wordPart) : null;
+    const words = path ? unpackMessage(wordPart) : null;
     const from = path && namePart ? (unpackWords(namePart) || '').trim().slice(0, 24) : '';
     if (from) {
       setTag(stage, from);
@@ -251,7 +279,7 @@
       // the style and number the sender picked are part of the code; the words always go along
       const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size) + 6 * paper;
       const name = $('from').value.trim().slice(0, 24);
-      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text) + (name ? '.' + packWords(name) : '');
+      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
       $('copy').textContent = 'Copy link';
       // the send buttons open the app itself (no web page in between), with the link filled in
