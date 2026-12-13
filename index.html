@@ -89,19 +89,21 @@
   .inkview::before { content: ""; position: absolute; left: 50%; top: 47%; height: min(84%, 88vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
     background: rgba(255,255,255,.4); box-shadow: 0 0 0 1.5px rgba(43,38,48,.55), 0 0 0 9px rgba(255,255,255,.25), 0 0 0 10px rgba(43,38,48,.3); }
   .bouquet.ink > svg { visibility: hidden; }
-  /* while the ink style's models arrive: a little flower that keeps blooming */
-  .inkload { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .7rem;
-    color: var(--ink); font-style: italic; font-size: 1rem; text-align: center; white-space: nowrap; transition: opacity .6s ease; }
+  /* while the ink style's models arrive: a flower draws itself, line by line */
+  .inkload { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
+    color: var(--ink); transition: opacity .6s ease; }
   .inkload.done { opacity: 0; }
-  #view .bouquet .inkload svg, .bouquet .inkload svg { width: 92px; height: 92px; overflow: visible; animation: loadturn 9s linear infinite; }
-  .inkload .p { transform-box: view-box; transform-origin: 32px 32px; transform: rotate(var(--a)) scale(0); animation: loadpop 2.6s cubic-bezier(.3,1.4,.5,1) infinite; animation-delay: var(--d); }
-  .inkload .c { transform-box: view-box; transform-origin: 32px 32px; animation: loadbob 1.3s ease-in-out infinite; }
-  .inkload small { font-style: normal; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
-  @keyframes loadpop { 0% { transform: rotate(var(--a)) scale(0); } 22%, 72% { transform: rotate(var(--a)) scale(1); } 92%, 100% { transform: rotate(var(--a)) scale(0); } }
-  @keyframes loadbob { 50% { transform: scale(1.18); } }
-  @keyframes loadturn { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .inkload svg, .inkload .c { animation: none; } .inkload .p { animation: none; transform: rotate(var(--a)) scale(1); } }
-  body.reading .inkview { opacity: 0; }
+  #view .bouquet .inkload svg, .bouquet .inkload svg { width: 132px; height: 176px; overflow: visible; }
+  .inkload path, .inkload circle { fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; animation: inkdraw 4.6s cubic-bezier(.5,0,.3,1) infinite; animation-delay: var(--d); }
+  .inkload .wash { stroke: none; fill: #f27d9b; opacity: 0; stroke-dasharray: none; animation: inkwash 4.6s ease infinite; }
+  .inkload .wash.leaf { fill: #6f9c7a; }
+  .inkload span { font-size: .74rem; letter-spacing: .22em; text-transform: uppercase; }
+  .inkload i { display: block; width: 132px; height: 1px; background: var(--line); }
+  .inkload i b { display: block; height: 1px; width: 0; background: currentColor; transition: width .4s ease; }
+  @keyframes inkdraw { 0% { stroke-dashoffset: 1; opacity: 1; } 34%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes inkwash { 0%, 46% { opacity: 0; } 64%, 82% { opacity: .5; } 96%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .inkload path, .inkload circle { animation: none; stroke-dashoffset: 0; } .inkload .wash { animation: none; opacity: .5; } }
   .style { display: flex; align-items: center; gap: .7rem; margin: .9rem .2rem 0; color: var(--soft); font-size: .92rem; }
   .style div { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(58,47,42,.1); }
   .style button { min-height: 38px; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }

@@ -67,19 +67,26 @@
     el.setAttribute('aria-hidden', 'true');
     target.append(el);
     target.classList.add('ink');
-    // a small flower blooms over and over while the models arrive
-    const petals = [0, 72, 144, 216, 288].map((a, i) =>
-      `<ellipse class="p" style="--a:${a}deg;--d:${i * 0.12}s" cx="32" cy="18" rx="10" ry="14.5" fill="${['#f27d9b', '#ee6f90', '#f48aa5', '#ea6488', '#f27d9b'][i]}" stroke="#2b2630" stroke-width="1.2"/>`).join('');
+    // while the models arrive, a flower draws itself in ink: stem, leaves, petals, then a wash of colour
+    const petal = 'M48 44C40 36 41 20 48 12C55 20 56 36 48 44Z';
+    const turns = [0, 60, 120, 180, 240, 300];
+    const leafL = 'M48 100C36 98 27 90 26 80C37 81 46 89 48 100Z', leafR = 'M48 86C58 84 66 77 67 69C58 70 50 76 48 86Z';
     const load = document.createElement('div');
     load.className = 'inkload';
-    load.innerHTML = `<svg viewBox="0 0 64 64">${petals}<circle class="c" cx="32" cy="32" r="7" fill="#f0b43a" stroke="#2b2630" stroke-width="1.2"/></svg>` +
-      `<span>Picking your flowers…</span><small></small>`;
+    load.innerHTML = `<svg viewBox="0 0 96 128" aria-hidden="true">` +
+      turns.map((a) => `<path class="wash" d="${petal}" transform="rotate(${a} 48 44)"/>`).join('') +
+      `<path class="wash leaf" d="${leafL}"/><path class="wash leaf" d="${leafR}"/>` +
+      `<path pathLength="1" style="--d:0s" d="M48 124C47 104 50 78 48 51"/>` +
+      `<path pathLength="1" style="--d:.35s" d="${leafL}"/><path pathLength="1" style="--d:.5s" d="${leafR}"/>` +
+      turns.map((a, i) => `<path pathLength="1" style="--d:${(0.7 + i * 0.13).toFixed(2)}s" d="${petal}" transform="rotate(${a} 48 44)"/>`).join('') +
+      `<circle pathLength="1" style="--d:1.5s" cx="48" cy="44" r="5"/></svg>` +
+      `<span>Picking your flowers</span><i><b></b></i>`;
     el.append(load);
     const st = (target._ink = { el, code, view: null, gone: false });
     import('/3d.js').then((m) => {
       if (st.gone) return;
       st.view = m.mount(el, code, {
-        onProgress: (n, of) => (load.lastChild.textContent = `${n} of ${of}`),
+        onProgress: (n, of) => (load.querySelector('b').style.width = `${(n / of) * 100}%`),
         onReady: () => { load.classList.add('done'); setTimeout(() => load.remove(), 700); },
       });
     }).catch(() => inkOff(target)); // no WebGL, or it failed to load: the picture shows instead
