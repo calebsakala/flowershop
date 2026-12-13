@@ -292,8 +292,16 @@
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
       const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size) + 6 * paper;
-      $('link').textContent = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text);
+      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text);
+      $('link').textContent = url;
       $('copy').textContent = 'Copy link';
+      // the send buttons open the app itself (no web page in between), with the link filled in
+      const text = encodeURIComponent('A bouquet for you 💐 ' + url);
+      $('s-wa').href = 'whatsapp://send?text=' + text;
+      $('s-tg').href = 'tg://msg_url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent('A bouquet for you 💐');
+      $('s-fb').href = 'fb-messenger://share?link=' + encodeURIComponent(url);
+      $('s-sms').href = 'sms:?&body=' + text;
+      $('s-mail').href = 'mailto:?subject=' + encodeURIComponent('A bouquet for you') + '&body=' + text;
     };
     const update = async () => {
       const text = msg.value.trim();
@@ -346,6 +354,14 @@
       clearTimeout(timer);
       timer = setTimeout(update, 350);
     });
+    // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
+    if (navigator.share) {
+      $('s-more').hidden = false;
+      $('s-more').addEventListener('click', () => {
+        const url = $('link').textContent;
+        navigator.share({ title: 'A bouquet for you', text: 'A bouquet for you 💐', url }).catch(() => {});
+      });
+    }
     $('copy').addEventListener('click', async () => {
       const url = $('link').textContent;
       try {
