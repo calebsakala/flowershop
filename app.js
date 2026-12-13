@@ -259,7 +259,8 @@
       $('s-wa').href = 'whatsapp://send?text=' + text;
       $('s-tg').href = 'tg://msg_url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent('A bouquet for you 💐');
       $('s-fb').href = 'fb-messenger://share?link=' + encodeURIComponent(url);
-      $('s-sms').href = 'sms:?&body=' + text;
+      // Messages turns a link sent on its own into a neat preview card instead of the long raw link
+      $('s-sms').href = 'sms:?&body=' + encodeURIComponent(url);
       $('s-mail').href = 'mailto:?subject=' + encodeURIComponent('A bouquet for you') + '&body=' + text;
     };
     const update = async () => {
@@ -339,7 +340,7 @@
       $('s-more').hidden = false;
       $('s-more').addEventListener('click', () => {
         const url = $('link').textContent;
-        navigator.share({ title: 'A bouquet for you', text: 'A bouquet for you 💐', url }).catch(() => {});
+        navigator.share({ url }).catch(() => {}); // the link alone, so apps show it as a card
       });
     }
     $('copy').addEventListener('click', async () => {
