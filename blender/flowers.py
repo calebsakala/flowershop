@@ -255,7 +255,7 @@ def mat_tint():
 
 
 def petal_surface(nt, bsdf):
-    bsdf.inputs['Roughness'].default_value = 0.55
+    bsdf.inputs['Roughness'].default_value = 0.45
     bsdf.inputs['Subsurface Weight'].default_value = 0.35
     bsdf.inputs['Subsurface Radius'].default_value = (0.2, 0.2, 0.2)
     bsdf.inputs['Subsurface Scale'].default_value = 0.03
@@ -264,9 +264,23 @@ def petal_surface(nt, bsdf):
     noise = nt.nodes.new('ShaderNodeTexNoise')
     noise.inputs['Scale'].default_value = 60
     bump = nt.nodes.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.04
+    bump.inputs['Strength'].default_value = 0.07
     nt.links.new(noise.outputs['Fac'], bump.inputs['Height'])
     nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    # petals are thin: some light passes through, so backlit ones glow
+    out = nt.nodes['Material Output']
+    tr = nt.nodes.new('ShaderNodeBsdfTranslucent')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    mix.inputs['Fac'].default_value = 0.3
+    src = bsdf.inputs['Base Color']
+    if src.is_linked:
+        nt.links.new(src.links[0].from_socket, tr.inputs['Color'])
+    else:
+        tr.inputs['Color'].default_value = src.default_value
+    nt.links.new(bump.outputs['Normal'], tr.inputs['Normal'])
+    nt.links.new(bsdf.outputs['BSDF'], mix.inputs[1])
+    nt.links.new(tr.outputs['BSDF'], mix.inputs[2])
+    nt.links.new(mix.outputs['Shader'], out.inputs['Surface'])
 
 
 def mat_keep(rgb, petals=False):
@@ -345,16 +359,21 @@ def setup_scene(res_x, res_y, samples):
     sc.render.image_settings.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'RGBA'
     world = bpy.data.worlds.new('w')
-    world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.28
+    world.node_tree.nodes['Background'].inputs['Strength'].default_value = float(os.environ.get('AMB', 0.12))
     sc.world = world
     # key light from the upper left, matching the bouquet's drop shadows
     sun = bpy.data.objects.new('key', bpy.data.lights.new('key', 'SUN'))
-    sun.data.energy = 3.2
-    sun.data.angle = rad(12)
-    sun.rotation_euler = (rad(38), rad(-22), rad(-30))
+    sun.data.energy = 3.6
+    sun.data.angle = rad(40)  # a big soft source, like window light
+    sun.rotation_euler = (rad(48), rad(-26), rad(-30))
     sc.collection.objects.link(sun)
+    rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'SUN'))  # low back light through the petals
+    rim.data.energy = 1.6
+    rim.data.angle = rad(25)
+    rim.rotation_euler = (rad(-70), rad(20), rad(150))
+    sc.collection.objects.link(rim)
     fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA'))
-    fill.data.energy = 50
+    fill.data.energy = 22
     fill.data.size = 4
     fill.location = (3, -2, 3)
     fill.rotation_euler = (rad(45), 0, rad(55))
@@ -532,14 +551,16 @@ def ranunculus(rnd, o):
 
 def dahlia(rnd, o):
     P = Parts()
-    N = 130
+    N = 190
     phi0 = rnd.uniform(0, TAU)
     for i in range(N):
         t = i / (N - 1)
-        L = 0.24 + 0.92 * t ** 0.8 + rnd.uniform(-0.02, 0.02)
-        petal(P.tint, rnd, L, L * 0.3, shape='point', round_top=0.0, nu=10, nv=14,
-              tilt=rad(4 + (70 + 14 * o) * t ** 1.05 + rnd.uniform(-3, 3)),
-              bend=rad(8 + 18 * t), cup=2.1 - 0.9 * t, ruffle=0.0,
+        L = 0.22 + 0.94 * t ** 0.75 + rnd.uniform(-0.03, 0.03)
+        # soft spoon-shaped petals: cupped at the base, opening to a rounded point
+        petal(P.tint, rnd, L, L * 0.34, shape='obovate', round_top=0.75, nu=10, nv=14,
+              tilt=rad(4 + (72 + 12 * o) * t ** 1.05 + rnd.uniform(-4, 4)),
+              bend=rad(10 + 22 * t), cup=1.5 - 0.7 * t, ruffle=0.012, reflex=0.25 * t,
+              cupf=lambda v: 1.15 - 0.6 * v,
               r0=0.01 + 0.07 * t, lift=-0.15 * t,
               phi=phi0 + i * GOLDEN + rnd.uniform(-0.03, 0.03),
               shade=lambda u, v, s: 0.45 + 0.55 * min(1.0, v * 1.5) ** 0.8)

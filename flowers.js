@@ -573,11 +573,11 @@
   function tintFilter(id, c) {
     const light = c[2] > 70;
     const stops = [
-      adj(c, -10, 14, light ? -48 : -38),
-      adj(c, -6, 10, light ? -30 : -24),
-      adj(c, -2, 6, light ? -14 : -10),
+      adj(c, -14, 22, light ? -66 : -52),
+      adj(c, -9, 18, light ? -46 : -36),
+      adj(c, -4, 10, light ? -22 : -17),
       adj(c, 0, 0, 0),
-      adj(c, 4, -10, light ? 6 : 14),
+      adj(c, 5, -12, light ? 8 : 18),
     ].map(hslRgb);
     const tv = (k) => stops.map((rgb) => n1(rgb[k] * 100) / 100).join(' ');
     return `<filter id="${id}" color-interpolation-filters="sRGB">` +
@@ -742,7 +742,9 @@
     const sprig = (kind, L, salt, c) => {
       const v = xmur3(code + salt)() % SPRIG.variants;
       const at = `x="${n1((-L * SPRIG.w) / 2)}" y="${n1(-L * SPRIG.top)}" width="${n1(L * SPRIG.w)}" height="${n1(L * SPRIG.h)}"`;
-      return (c ? img(`sprig-${kind}-${v}`, at, c) : '') + img(`sprig-${kind}-${v}-k`, at);
+      // greenery sits behind the blooms: a little darker and out of focus
+      if (kind === "breath") return img(`sprig-${kind}-${v}-k`, at);
+      return `<g filter="url(#${uid}far)">${(c ? img(`sprig-${kind}-${v}`, at, c) : '') + img(`sprig-${kind}-${v}-k`, at)}</g>`;
     };
     const renderedHead = (key, r, c, salt) => {
       const R = opts.rendered && RENDERED[key];
@@ -928,12 +930,15 @@
     // blooms: farther (higher) first, heroes drawn over their neighbours
     heads.sort((a, b) => (a.y + (a.r > 60 ? 40 : 0)) - (b.y + (b.r > 60 ? 40 : 0)));
     const sh = pal.dark ? 'rgba(4,8,18,.5)' : 'rgba(54,38,30,.3)';
+    let hi = 0;
     for (const h of heads) {
+      // depth: blooms drawn first are further back, so they sit in more shade
+      const depth = Math.min(3, Math.floor((1 - hi++ / Math.max(1, heads.length - 1)) ** 1.5 * 4));
       const c = h.t.fixed ? h.c : adj(h.c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 4));
       const tilt = clamp(Math.hypot(h.x - TX, h.y - (TY - 330)) / 330, 0, 1);
       const squash = h.t.side ? 1 : 1 - tilt * 0.2;
       front += `<g class="bloom" data-x="${n1(h.x)}" data-y="${n1(h.y)}" data-r="${n1(h.r)}">`;
-      front += `<ellipse cx="${n1(h.x + 5)}" cy="${n1(h.y + 12)}" rx="${n1(h.r * 0.96)}" ry="${n1(h.r * 0.92)}" fill="${sh}" filter="url(#${uid}soft)"/>`;
+      if (!opts.rendered) front += `<ellipse cx="${n1(h.x + 5)}" cy="${n1(h.y + 12)}" rx="${n1(h.r * 0.96)}" ry="${n1(h.r * 0.92)}" fill="${sh}" filter="url(#${uid}soft)"/>`;
       const spin = h.t.side ? 0 : rng.range(0, 360);
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
@@ -941,7 +946,7 @@
       const img = renderedHead(h.t.asset || h.key, h.r, c, 'h' + h.x + h.y);
       if (img) {
         // lighting is baked into the render, so top views stay nearly upright
-        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.side ? h.ang : h.ang * 0.4)}) scale(1,${n1(squash)})">${img.svg}</g>`;
+        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.side ? h.ang : h.ang * 0.4)}) scale(1,${n1(squash)})" filter="url(#${uid}d${depth})">${img.svg}</g>`;
       } else {
         front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang)}) scale(1,${n1(squash)})">` +
           (h.t.side ? drawn : `<g transform="rotate(${n1(spin)})">${drawn}</g>`) + `</g>`;
@@ -981,6 +986,12 @@
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A bouquet of ${names.join(', ')}">` +
       `<defs>${ctx.defs.join('')}` +
       `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
+      (opts.rendered ? [1, 0.95, 0.88, 0.8].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="5" dy="12"/><feComponentTransfer result="s"><feFuncA type="linear" slope="${pal.dark ? 0.6 : 0.42}"/></feComponentTransfer>` +
+        `<feComponentTransfer in="SourceGraphic" result="g"><feFuncR type="linear" slope="${k}"/><feFuncG type="linear" slope="${k}"/><feFuncB type="linear" slope="${Math.min(1, k + 0.03)}"/></feComponentTransfer>` +
+        (i === 3 ? `<feGaussianBlur in="g" stdDeviation="0.5" result="g"/>` : '') +
+        `<feMerge><feMergeNode in="s"/><feMergeNode in="g"/></feMerge></filter>`).join('') +
+        `<filter id="${uid}far" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".8"/><feFuncG type="linear" slope=".82"/><feFuncB type="linear" slope=".86"/></feComponentTransfer><feGaussianBlur stdDeviation="0.9"/></filter>` : '') +
       `<filter id="${uid}big" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="40"/></filter>` +
       `<filter id="${uid}hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/></filter>` +
       `<filter id="${uid}grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${seed}"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .5 -.14"/></filter>` +
