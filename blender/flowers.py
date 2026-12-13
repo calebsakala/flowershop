@@ -307,7 +307,7 @@ def petal_surface(nt, bsdf):
         streak = nt.nodes.new('ShaderNodeMapRange')
         streak.inputs['From Min'].default_value = 0.25
         streak.inputs['From Max'].default_value = 0.75
-        streak.inputs['To Min'].default_value = 0.9
+        streak.inputs['To Min'].default_value = 0.93
         streak.inputs['To Max'].default_value = 1.04
         nt.links.new(veins.outputs['Fac'], streak.inputs['Value'])
         mul = nt.nodes.new('ShaderNodeVectorMath')
@@ -778,7 +778,7 @@ def lily(rnd, o):
 def tulip_hw(v):
     """A tulip tepal: broad low down, a rounded shoulder, a soft point."""
     rise = 0.36 + 0.64 * math.sin(min(1.0, v / 0.48) * math.pi / 2)
-    fall = max(0.0, 1 - max(0.0, (v - 0.48) / 0.52) ** 2.3) ** 0.6
+    fall = max(0.0, 1 - max(0.0, (v - 0.48) / 0.52) ** 2.1) ** 0.5
     return 0.02 + 0.98 * rise * fall
 
 
@@ -788,10 +788,10 @@ def tulip(rnd, o):
     phi0 = rnd.uniform(0, TAU)
     for ring_ in (1, 0):  # inner three, then the outer three
         for i in range(3):
-            L = 1.2 - 0.05 * ring_ + rnd.uniform(-0.03, 0.03)
+            L = 1.2 - 0.1 * ring_ + rnd.uniform(-0.03, 0.03)
             flare = rad(86 - 8 * ring_)
-            close = rad(27 - 17 * o + 5 * ring_ + rnd.uniform(-3, 3))
-            flick = rad(rnd.uniform(6, 16)) * (0.3 + o)
+            close = rad(34 - 20 * o + 6 * ring_ + rnd.uniform(-3, 3))
+            flick = rad(rnd.uniform(4, 12)) * (0.2 + o)
 
             def lean(v, flare=flare, close=close, flick=flick):
                 # out from the stem, up the side of the cup, in toward the mouth,
@@ -799,7 +799,7 @@ def tulip(rnd, o):
                 return (flare * math.exp(-4.3 * v) - rad(3) - close * v ** 2
                         + flick * max(0.0, (v - 0.8) / 0.2) ** 2)
             petal(P.tint, rnd, L, 0.5 - 0.05 * ring_, shape=tulip_hw, round_top=0.0, tiltf=lean,
-                  wrap=0.96, cupmax=1.32, skew=0.05, ruffle=0.014, midrib=0.05,
+                  wrap=0.96, cupmax=1.32, skew=0.05, ruffle=0.006, midrib=0.04,
                   r0=0.075 - 0.02 * ring_, lift=0.01 * ring_,
                   phi=phi0 + (i + 0.5 * ring_) * TAU / 3 + rnd.uniform(-0.06, 0.06), nu=16, nv=26,
                   shade=lambda u, v, s: (0.6 + 0.4 * min(1.0, v * 1.7) ** 0.7) * (1 - 0.06 * abs(u) ** 3))
@@ -929,7 +929,7 @@ def hydrangea(rnd, o):
         nrm = Vector((rr * math.cos(a), rr * math.sin(a), z))
         R = 0.9 + sum(0.035 * math.sin(f * a + p1) * math.sin(f * z * 2 + p2) for p1, p2, f in lump) + rnd.uniform(-0.05, 0.05)
         pos = nrm * R + Vector((0, 0, -0.5))
-        face = (nrm + Vector((rnd.uniform(-0.32, 0.32), rnd.uniform(-0.32, 0.32), rnd.uniform(-0.1, 0.3)))).normalized()
+        face = (nrm + Vector((rnd.uniform(-0.22, 0.22), rnd.uniform(-0.22, 0.22), rnd.uniform(-0.05, 0.25)))).normalized()
         k = rnd.uniform(0.7, 1.0)
         size = rnd.uniform(0.25, 0.31)
         m = 5 if rnd.random() < 0.15 else 4
@@ -937,13 +937,20 @@ def hydrangea(rnd, o):
         for j in range(m):
             big = 1.0 if j % 2 == 0 else rnd.uniform(0.82, 0.95)
             vs += petal(P.tint, rnd, size * big, size * big * rnd.uniform(0.74, 0.86), shape='round', round_top=0.42,
-                        tilt=rad(70 + rnd.uniform(-10, 8)), bend=rad(rnd.uniform(4, 22)), cup=rnd.uniform(0.3, 0.6),
-                        ruffle=0.07, crinkle=0.012, skew=0.12, r0=0.012, lift=0.004 * j,
+                        tilt=rad(77 + rnd.uniform(-8, 7)), bend=rad(rnd.uniform(0, 14)), cup=rnd.uniform(0.2, 0.42),
+                        ruffle=0.035, skew=0.1, r0=0.012, lift=0.004 * j,
                         phi=j * TAU / m + rnd.uniform(-0.14, 0.14), nu=8, nv=8,
                         shade=lambda u, v, s, k=k: k * (0.62 + 0.38 * min(1.0, v * 2.2)) * (1 - 0.07 * (0.5 + 0.5 * math.cos(u * 9))))
         M = orient(vs, pos, face, rnd.uniform(0, TAU))
         sphere(P.k(bead), Vector((0, 0, 0.012)), 0.021, (1, 1, 0.9), 6, 4, M=M)
     return P, {}
+
+
+def bract_hw(v):
+    """A protea bract: broad where it clasps the head, tapering evenly to a sharp tip."""
+    if v < 0.22:
+        return 0.3 + 0.7 * (v / 0.22) ** 0.6
+    return 0.02 + 0.98 * (1 - ((v - 0.22) / 0.78) ** 1.35) ** 0.95
 
 
 def protea(rnd, o):
@@ -953,34 +960,32 @@ def protea(rnd, o):
     R, H, z0 = 0.52, 0.5, -0.12
     # bracts: long ones standing close around the dome, shorter and broader
     # ones lower down the cup, like the scales of an artichoke
-    ranks = ((15, 1.0, 0.2, 30 + 12 * o, 0.5, 0.0), (15, 0.86, 0.21, 42 + 12 * o, 0.53, -0.1),
-             (14, 0.68, 0.22, 55 + 9 * o, 0.56, -0.2), (13, 0.48, 0.21, 68 + 5 * o, 0.57, -0.3))
+    ranks = ((16, 1.0, 0.17, 36 + 12 * o, 0.5, 0.0), (16, 0.9, 0.18, 44 + 12 * o, 0.52, -0.08),
+             (14, 0.7, 0.19, 50 + 9 * o, 0.53, -0.2), (12, 0.46, 0.19, 52 + 5 * o, 0.52, -0.3))
     for q, (n, L, W, tl, r0, lift) in enumerate(ranks):
         for i in range(n):
             LL = L * rnd.uniform(0.92, 1.06)
-            petal(P.tint, rnd, LL, W * rnd.uniform(0.9, 1.1), shape='point', round_top=0.0,
-                  tilt=rad(tl + rnd.uniform(-5, 5)), bend=rad(-14 + 6 * q + rnd.uniform(-6, 6)),
+            petal(P.tint, rnd, LL, W * rnd.uniform(0.9, 1.1), shape=bract_hw, round_top=0.0,
+                  tilt=rad(tl + rnd.uniform(-5, 5)), bend=rad(-10 + 5 * q + rnd.uniform(-6, 6)),
                   cup=0.95, cupf=lambda v: 1.0 - 0.35 * v, ruffle=0.01, midrib=0.1, skew=0.06,
                   r0=r0, lift=lift, phi=phi0 + (i + 0.5 * (q % 2)) * TAU / n + rnd.uniform(-0.07, 0.07), nu=8, nv=14,
                   # pale and silvery at the base and along the edges, colour deepening to the tip
                   shade=lambda u, v, s: min(1.0, (0.98 - 0.34 * v ** 1.3) + 0.12 * abs(u) ** 3))
     # the dome: a mass of fine silky styles, all leaning in to the peak
-    silk, deep = hsl(42, 38, 88), hsl(338, 38, 52)
-    dome(P.k(hsl(40, 30, 70)), R, H, z0=z0, rings=10, segs=32)
+    silk, deep = hsl(44, 30, 93), hsl(340, 30, 66)
+    dome(P.k(hsl(42, 26, 86)), R, H, z0=z0, rings=10, segs=32)
     apex = Vector((0, 0, z0 + H + 0.1))
-    N = 620
+    N = 1000
     for i in range(1, N):
         rr = math.sqrt(i / N) * R * 0.99
         a = i * GOLDEN
         p0 = Vector((rr * math.cos(a), rr * math.sin(a), dome_z(R, H, z0, rr)))
         nrm = Vector((p0.x, p0.y, 0.25 + 0.5 * (1 - rr / R))).normalized()
         to = (apex - p0).normalized()
-        Lh = rnd.uniform(0.13, 0.2)
-        pts = [p0 + nrm * (0.07 * q) * Lh / 0.16 + to * (0.11 * q * q) * Lh / 0.16 for q in (0.0, 0.5, 1.0)]
-        c = deep if rr < R * 0.34 else silk
-        tube(P.k(c), pts, 0.012, 0.006, 4)
-        if rr > R * 0.8 and i % 2:
-            sphere(P.k(deep), pts[-1], 0.012, (1, 1, 1), 5, 3)
+        Lh = rnd.uniform(0.2, 0.3)
+        pts = [p0 + nrm * 0.035 * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
+        c = deep if rr < R * 0.2 else silk
+        tube(P.k(c), pts, 0.009, 0.004, 4)
     return P, {}
 
 
