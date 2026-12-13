@@ -44,9 +44,11 @@
   const rendered = !new URLSearchParams(location.search).has('flat');
   // how many flowers: 'few', 'many', or undefined for the usual number
   let size;
+  // which paper: 0 for the palette's own, else an index into Bouquet.papers
+  let paper = 0;
 
   function show(target, code) {
-    const b = Bouquet.render(code, { rendered, size });
+    const b = Bouquet.render(code, { rendered, size, paper });
     target.innerHTML = b.svg;
     // restart the entrance animation
     target.style.animation = 'none';
@@ -62,7 +64,7 @@
   // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
   // over the picture. Its code and models are only fetched when it is used.
   function inkOn(target, code) {
-    if (target._ink && target._ink.code === code && target._ink.size === size) return;
+    if (target._ink && target._ink.code === code && target._ink.size === size && target._ink.paper === paper) return;
     inkOff(target);
     const el = document.createElement('div');
     el.className = 'inkview';
@@ -84,11 +86,12 @@
       `<circle pathLength="1" style="--d:1.5s" cx="48" cy="44" r="5"/></svg>` +
       `<span>Picking your flowers</span><i><b></b></i>`;
     el.append(load);
-    const st = (target._ink = { el, code, size, view: null, gone: false });
+    const st = (target._ink = { el, code, size, paper, view: null, gone: false });
     import('/3d.js').then((m) => {
       if (st.gone) return;
       st.view = m.mount(el, code, {
         size: st.size,
+        paper: st.paper,
         onProgress: (n, of) => (load.querySelector('b').style.width = `${(n / of) * 100}%`),
         onReady: () => { load.classList.add('done'); setTimeout(() => load.remove(), 700); },
       });
@@ -221,8 +224,9 @@
     return show(stage, code);
   }
 
-  // The sender's choices travel inside the code: style (realistic, ink) and
-  // how many flowers (usual, few, many) make a number k = style + 2 * size.
+  // The sender's choices travel inside the code: style (realistic, ink), how
+  // many flowers (usual, few, many) and the paper (0-5) make one number
+  // k = style + 2 * size + 6 * paper.
   // k = 0, the usual realistic bouquet, adds nothing; otherwise the code gets
   // one more character, worked out from the rest and from k, so it reads like
   // part of the code. (k = 1 is the mark ink links had before sizes existed.)
@@ -234,7 +238,7 @@
   }
   function readMark(full) {
     if (full.length === 16)
-      for (let k = 1; k < 6; k++) if (full[15] === optionMark(full.slice(0, 15), k)) return k;
+      for (let k = 1; k < 36; k++) if (full[15] === optionMark(full.slice(0, 15), k)) return k;
     return 0;
   }
 
@@ -247,7 +251,8 @@
   const k = readMark(full);
   const inkStyle = oldInk || k % 2 === 1;
   const code = k ? full.slice(0, 15) : full;
-  size = SIZES[k >> 1];
+  size = SIZES[(k % 6) >> 1];
+  paper = Math.floor(k / 6);
 
   if (code && code !== 'index.html') {
     // someone opened a bouquet link
@@ -286,7 +291,7 @@
     const setLink = () => {
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
-      const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size);
+      const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size) + 6 * paper;
       $('link').textContent = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packWords(current.text);
       $('copy').textContent = 'Copy link';
     };
@@ -315,6 +320,18 @@
       document.querySelectorAll('#style button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
       if (style === 'ink' && current) inkOn($('preview'), current.code);
       else inkOff($('preview'));
+      setLink();
+    }));
+    // paper swatches, coloured from the list in flowers.js
+    const hsl = (c) => `hsl(${c[0]} ${c[1]}% ${c[2]}%)`;
+    $('papers').innerHTML = Bouquet.papers.map((p, i) => `<button type="button" data-paper="${i}" aria-pressed="${i === 0}" aria-label="${p.name}" title="${p.name}">` +
+      (p.colors ? `<span style="background:${hsl(p.colors[0])}"></span>` : '<span class="auto"></span>') + '</button>').join('');
+    document.querySelectorAll('#papers button').forEach((el) => el.addEventListener('click', () => {
+      paper = +el.dataset.paper;
+      document.querySelectorAll('#papers button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
+      if (!current) return;
+      show($('preview'), current.code);
+      if (style === 'ink') inkOn($('preview'), current.code);
       setLink();
     }));
     document.querySelectorAll('#amount button').forEach((el) => el.addEventListener('click', () => {

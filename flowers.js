@@ -723,6 +723,16 @@
     frost: [[[210, 15, 96], [214, 35, 88]], [[200, 10, 70], [276, 25, 90]]],
     midnight: [[[222, 30, 22], [42, 45, 86]], [[240, 10, 12], [340, 35, 84]]],
   };
+  // papers the sender can choose instead of the palette's: [outer sheet, inner tissue]
+  // (append only: the index travels in links)
+  const PAPERS = [
+    { name: 'Matched to the flowers', colors: null },
+    { name: 'Kraft', colors: [[30, 38, 62], [40, 45, 90]] },
+    { name: 'Cream', colors: [[40, 34, 92], [350, 50, 88]] },
+    { name: 'Blush', colors: [[350, 48, 84], [40, 30, 95]] },
+    { name: 'Sage', colors: [[100, 18, 68], [45, 40, 92]] },
+    { name: 'Black', colors: [[30, 8, 15], [40, 30, 88]] },
+  ];
   const SPRIG = { w: 3 / 5, h: 5.4 / 5, top: 5.3 / 5, variants: 3 }; // see blender/wrap.py
 
   // ---------- composition ----------
@@ -1012,8 +1022,10 @@
     let wrapBack = '', wrapFront = '';
     if (opts.rendered) {
       const wr = makeRng('wrap:' + code); // its own randomness: the layout stays the same
-      const [outer, inner] = wr.pick(WRAPS[pal.name] || WRAPS.blush);
+      const [outer0, inner0] = wr.pick(WRAPS[pal.name] || WRAPS.blush);
       const v = wr.int(0, 2);
+      // the sender may choose the paper (opts.paper, an index into PAPERS); 0: the palette's own
+      const [outer, inner] = (opts.paper && PAPERS[opts.paper]) ? PAPERS[opts.paper].colors : [outer0, inner0];
       layout.wrap = { outer, inner, v, ribbon: ribbonColor };
       const full = `x="0" y="0" width="${W}" height="${H}"`;
       wrapBack = `<g class="wrap">${img(`wrap-back-${v}`, full, outer)}${img(`wrap-inner-${v}`, full, inner)}</g>`;
@@ -1062,6 +1074,6 @@
     return { svg, bg: pal.bg, dark: !!pal.dark, names, meanings, theme: theme.key, palette: pal.name, uid, layout };
   }
 
-  const Bouquet = { render, prefix, assetBase: '/assets/' };
+  const Bouquet = { render, prefix, papers: PAPERS, assetBase: '/assets/' };
   global.Bouquet = Bouquet;
 })(typeof window !== 'undefined' ? window : globalThis);
