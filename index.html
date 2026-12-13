@@ -50,7 +50,7 @@
   #compose .bouquet { width: 100%; max-height: 92vh; aspect-ratio: 4 / 5; justify-self: start; }
   .placeholder { display: grid; place-items: center; height: 100%; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; }
   @media (max-width: 780px) {
-    #compose { grid-template-columns: 1fr; gap: .5rem; padding: 1.4rem; }
+    #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 1.4rem; }
     #compose .words { justify-self: center; }
     #compose .bouquet { justify-self: center; max-width: 480px; }
   }
@@ -104,18 +104,17 @@
   @keyframes inkdraw { 0% { stroke-dashoffset: 1; opacity: 1; } 34%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
   @keyframes inkwash { 0%, 46% { opacity: 0; } 64%, 82% { opacity: .5; } 96%, 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .inkload path, .inkload circle { animation: none; stroke-dashoffset: 0; } .inkload .wash { animation: none; opacity: .5; } }
-  .amount { display: flex; align-items: flex-start; gap: .7rem; margin: 1rem .2rem 0; color: var(--soft); font-size: .92rem; }
-  .amount label { padding-top: .15rem; min-width: 3.4rem; }
-  .amount > div { width: 15rem; }
-  .amount input { width: 100%; margin: 0; accent-color: #3a2f2a; height: 22px; cursor: pointer; }
-  .amount .names { display: flex; justify-content: space-between; margin-top: .1rem; font-size: .8rem; }
-  .amount .names span { cursor: pointer; padding: .15rem 0; }
-  .amount .names span.on { color: var(--ink); }
-  .style span:first-child { min-width: 3.4rem; }
-  .style { display: flex; align-items: center; gap: .7rem; margin: .9rem .2rem 0; color: var(--soft); font-size: .92rem; }
-  .style div { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(58,47,42,.1); }
-  .style button { min-height: 38px; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
-  .style button[aria-pressed="true"] { background: #3a2f2a; color: #f7efe6; }
+  /* the link and the choices that travel in it, in one box */
+  .share { margin-top: 1rem; background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 1.2rem; }
+  body.dark .share { background: rgba(255,255,255,.08); }
+  .share .link, body.dark .share .link { margin: 0; background: none; border: 0; }
+  .tray { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .5rem; padding: .3rem .6rem; border-top: 1px solid var(--line); }
+  .tray .rule { width: 1px; height: 1rem; background: var(--line); }
+  .seg { display: inline-flex; }
+  .seg button { min-height: 32px; padding: 0 .75rem; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: inherit; font-size: .82rem; cursor: pointer; transition: background .15s, color .15s; }
+  .seg button:hover { opacity: 1; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
   @keyframes breathe { 50% { opacity: .7; } }
   @media (max-width: 560px) {
     #view { --foot: 12rem; }
@@ -160,14 +159,16 @@
       <h1>Say it with flowers.</h1>
       <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
       <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
-      <div class="link" id="linkrow" hidden>
-        <output id="link"></output>
-        <button id="copy" type="button">Copy link</button>
+      <div class="share" id="linkrow" hidden>
+        <div class="link"><output id="link"></output><button id="copy" type="button">Copy link</button></div>
+        <!-- choices that travel inside the link -->
+        <div class="tray">
+          <div class="seg" id="amount" role="group" aria-label="How many flowers"><button type="button" data-size="0" aria-pressed="false">Fewer</button><button type="button" data-size="1" aria-pressed="true">Usual</button><button type="button" data-size="2" aria-pressed="false">More</button></div>
+          <span class="rule" aria-hidden="true"></span>
+          <div class="seg" id="style" role="group" aria-label="Style"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div>
+        </div>
       </div>
       <p class="chosen" id="chosen" hidden></p>
-      <div class="amount"><label for="amount">Flowers</label><div><input type="range" id="amount" min="0" max="2" step="1" value="1">
-        <div class="names" id="amountnames" aria-hidden="true"><span>Fewer</span><span>Usual</span><span>More</span></div></div></div>
-      <div class="style" id="style"><span id="stylelabel">Style</span><div role="group" aria-labelledby="stylelabel"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div></div>
       <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.</p>
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will grow here as you type.</div></div>

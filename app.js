@@ -317,19 +317,14 @@
       else inkOff($('preview'));
       setLink();
     }));
-    const amount = $('amount');
-    const setAmount = () => {
-      size = ['few', undefined, 'many'][+amount.value];
-      amount.setAttribute('aria-valuetext', ['Fewer', 'Usual', 'More'][+amount.value]);
-      document.querySelectorAll('#amountnames span').forEach((el, i) => el.classList.toggle('on', i === +amount.value));
+    document.querySelectorAll('#amount button').forEach((el) => el.addEventListener('click', () => {
+      size = ['few', undefined, 'many'][+el.dataset.size];
+      document.querySelectorAll('#amount button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
       if (!current) return;
       show($('preview'), current.code);
       if (style === 'ink') inkOn($('preview'), current.code);
       setLink();
-    };
-    amount.addEventListener('input', setAmount);
-    document.querySelectorAll('#amountnames span').forEach((el, i) => el.addEventListener('click', () => { amount.value = i; setAmount(); }));
-    setAmount();
+    }));
     msg.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(update, 350);
