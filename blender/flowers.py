@@ -7,6 +7,9 @@ transparent background in two layers:
                             the bouquet's palette colour with a gradient map
   assets/<name>-<n>-k.webp  parts that keep their own colour (centres,
                             stamens, stems); only written when there are any
+  assets/<name>-t<d>-<n>(-k).webp  the same flower tipped over to face one of
+                            five directions (see LEAN_DIRS), for the heads
+                            around the edge of the bouquet
 
     pip install bpy pillow                 # Blender as a Python module
     python blender/flowers.py              # everything
@@ -18,6 +21,7 @@ Also runs inside a Blender binary, which is how to render on a GPU:
     blender -b --python-use-system-env --python blender/flowers.py -- rose daisy
 
 Settings via environment: SIZE (px, long side), SAMPLES, PREVIEW, OUT_DIR,
+VIEWS=top|lean|all (the straight-on variants, the three-quarter views, both),
 DEVICE=GPU (GPU_TYPE=CUDA|OPTIX|HIP|METAL|ONEAPI picks the backend; default:
 the first one that has a device). Blender's own Python has no Pillow: install
 it somewhere (pip install --target DIR pillow) and put DIR on PYTHONPATH.
@@ -30,7 +34,7 @@ import sys
 
 import bpy  # noqa: I001  (bpy must be imported before bmesh)
 import bmesh
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get('OUT_DIR') or os.path.join(HERE, '..', 'assets')
@@ -94,6 +98,7 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
             top = 1 - round_top * v ** 5 * u * u + 0.03 * v ** 6 * math.sin(u * 5 + wob[1] * 3)
             if teeth:
                 top -= teeth * v ** 8 * abs(math.sin(u * math.pi * 1.5))
+            top = min(1.0, top)  # never past the end of the spine
             if abs(cupv) > 1e-4:
                 R = hw / cupv
                 th = u * cupv
@@ -499,11 +504,20 @@ def frame(sc, obs, tilt_deg, centred):
     return span
 
 
-def render(name, n, parts, tilt, res, samples, centred=True, petals_keep=None, spin=0.0):
+def render(name, n, parts, tilt, res, samples, centred=True, petals_keep=None, spin=0.0, lean=None):
+    """Render one image. lean=(degrees, direction) tips the whole flower over
+    so it faces `direction` (degrees clockwise from the top of the image)
+    while the lights stay where they are: the three-quarter views."""
     sc = bpy.context.scene
     obs = to_objects(parts, petals_keep)
+    turn = Quaternion((0, 0, 1), spin)
+    if lean:
+        T, a = rad(lean[0]), rad(lean[1])
+        to = Vector((math.sin(T) * math.sin(a), math.sin(T) * math.cos(a), math.cos(T)))
+        turn = Vector((0, 0, 1)).rotation_difference(to) @ turn
     for ob, _ in obs:
-        ob.rotation_euler = (0, 0, spin)
+        ob.rotation_mode = 'QUATERNION'
+        ob.rotation_quaternion = turn
     bpy.context.view_layer.update()
     span = frame(sc, obs, tilt, centred)
     full = os.path.join(OUT, f'.{name}-{n}.png')
@@ -1262,6 +1276,12 @@ def gladiolus(rnd, o):
     return P, {'centred': False}
 
 
+# Three-quarter views of the top-view flowers, for heads at the edge of the
+# bouquet: <name>-t<d>-<n>.webp, tipped LEAN degrees to face direction
+# LEAN_DIRS[d] (degrees clockwise from the top of the image), for the first
+# LEAN_VARIANTS variants of each kind. flowers.js picks d by where a head sits.
+LEAN, LEAN_DIRS, LEAN_VARIANTS, LEAN_RES = 48, (-72, -36, 0, 36, 72), 2, (384, 384)
+
 # name -> (builder, [(seed, openness, camera tilt)], resolution (w, h))
 TOP = [(11, 0.55, 12), (23, 0.8, 20), (37, 0.35, 8), (51, 1.0, 16), (67, 0.65, 24), (79, 0.9, 10)]
 SIDE = [(5, 0.3, 72), (17, 0.6, 76), (29, 0.1, 70), (41, 0.8, 74)]
@@ -1301,25 +1321,50 @@ def main(names):
     os.makedirs(OUT, exist_ok=True)
     man_path = os.path.join(OUT, 'manifest.json')
     manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+    views = os.environ.get('VIEWS', 'all')  # top | lean | all
     for name in names or FLOWERS:
         fn, variants, res = FLOWERS[name]
+        lean_res = LEAN_RES
         if PREVIEW:
-            variants, res = variants[:1], (res[0] // 2, res[1] // 2)
+            variants, res, lean_res = variants[:1], (res[0] // 2, res[1] // 2), (LEAN_RES[0] // 2, LEAN_RES[1] // 2)
         samples = int(os.environ.get('SAMPLES', 20 if PREVIEW else 80))
         if os.environ.get('SIZE'):
             k = int(os.environ['SIZE']) / max(res)
             res = (int(res[0] * k), int(res[1] * k))
-        info = {}
-        for n, (seed, openness, tilt) in enumerate(variants):
+            lean_res = (int(os.environ['SIZE']),) * 2
+        info, leans = {}, 0
+
+        def shoot(n, label, res, tilt, lean=None):
+            seed, openness, _ = variants[n]
             rnd = random.Random(f'{name}:{seed}')
             parts, opts = fn(rnd, openness)
+            centred = opts.get('centred', True)
+            spin = (rnd.uniform(-opts['spin'], opts['spin']) if 'spin' in opts
+                    else rnd.uniform(0, TAU) if centred else rnd.uniform(-0.3, 0.3))
+            if lean is not None:
+                if not centred:
+                    return None
+                spin += rad(lean[1]) * (0 if 'spin' in opts else 1.7)  # a different side of the flower each way
             setup_scene(*res, samples)
-            info = render(name, n, parts, tilt, res, samples,
-                          centred=opts.get('centred', True), petals_keep=opts.get('petals_keep'),
-                          spin=rnd.uniform(-opts['spin'], opts['spin']) if 'spin' in opts
-                          else rnd.uniform(0, TAU) if opts.get('centred', True) else rnd.uniform(-0.3, 0.3))
+            return render(name, label, parts, tilt, res, samples, centred=centred,
+                          petals_keep=opts.get('petals_keep'), spin=spin, lean=lean)
+
+        for n, (seed, openness, tilt) in enumerate(variants):
+            if views in ('all', 'top'):
+                info = shoot(n, n, res, tilt)
+            if views in ('all', 'lean') and n < LEAN_VARIANTS:
+                for d, a in enumerate(LEAN_DIRS):
+                    if PREVIEW and d % 2:
+                        continue
+                    if shoot(n, f't{d}-{n}', lean_res, 0, (LEAN, a)) is None:
+                        break
+                    leans = n + 1
         if not PREVIEW:
-            manifest[name] = {'variants': len(variants), 'aspect': round(res[0] / res[1], 4), **info}
+            entry = dict(manifest.get(name, {}), variants=len(variants), aspect=round(res[0] / res[1], 4))
+            entry.update(info or {})
+            if views in ('all', 'lean'):
+                entry['lean'] = leans
+            manifest[name] = entry
     if not PREVIEW:
         json.dump(manifest, open(man_path, 'w'), indent=1, sort_keys=True)
 

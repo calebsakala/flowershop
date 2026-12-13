@@ -532,35 +532,38 @@
   // picks a colour from deep shadow to pale highlight), and/or a "keep" layer
   // (-k) of parts with their own colour: centres, stamens, stems.
   //   v: variants   w, h: image size in units of the head's radius
+  //   t: variants of the three-quarter views (<key>-t<d>-<n>), tipped over to
+  //      face direction LEAN_DIRS[d] (degrees clockwise from straight up)
   const RENDERED = {
-    rose: { v: 6, w: 2.2, tint: 1 },
-    peony: { v: 6, w: 2.2, tint: 1, keep: 1 },
-    dahlia: { v: 6, w: 2.2, tint: 1 },
-    sunflower: { v: 6, w: 2.2, keep: 1 },
-    lily: { v: 6, w: 2.3, tint: 1, keep: 1 },
-    ranunculus: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    anemone: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    poppy: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    daisy: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    cosmos: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    rose: { v: 6, w: 2.2, tint: 1, t: 2 },
+    peony: { v: 6, w: 2.2, tint: 1, keep: 1, t: 2 },
+    dahlia: { v: 6, w: 2.2, tint: 1, t: 2 },
+    sunflower: { v: 6, w: 2.2, keep: 1, t: 2 },
+    lily: { v: 6, w: 2.3, tint: 1, keep: 1, t: 2 },
+    ranunculus: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    anemone: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    poppy: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    daisy: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    cosmos: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
     tulip: { v: 4, w: 1.82, tint: 1, side: 1 }, // side view, like the SVG tulip (1.75r tall)
     lavender: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 }, // spikes: 4.2r tall
     delphinium: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
     stock: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
-    hydrangea: { v: 6, w: 2.2, tint: 1, keep: 1 },
-    protea: { v: 6, w: 2.3, tint: 1, keep: 1 },
-    chrysanthemum: { v: 6, w: 2.2, tint: 1 },
-    gerbera: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    carnation: { v: 4, w: 2.2, tint: 1 },
-    lisianthus: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    alstroemeria: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    zinnia: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    scabiosa: { v: 4, w: 2.2, tint: 1, keep: 1 },
-    orchid: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    hydrangea: { v: 6, w: 2.2, tint: 1, keep: 1, t: 2 },
+    protea: { v: 6, w: 2.3, tint: 1, keep: 1, t: 2 },
+    chrysanthemum: { v: 6, w: 2.2, tint: 1, t: 2 },
+    gerbera: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    carnation: { v: 4, w: 2.2, tint: 1, t: 2 },
+    lisianthus: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    alstroemeria: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    zinnia: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    scabiosa: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    orchid: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
     calla: { v: 4, w: 1.82, tint: 1, keep: 1, side: 1 },
     snapdragon: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
     gladiolus: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
   };
+  const LEAN_DIRS = [-72, -36, 0, 36, 72], LEAN_FROM = 0.58;
   const hslRgb = (c) => {
     const h = c[0] / 360, s = c[1] / 100, l = c[2] / 100;
     const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
@@ -746,16 +749,28 @@
       if (kind === "breath") return img(`sprig-${kind}-${v}-k`, at);
       return `<g filter="url(#${uid}far)">${(c ? img(`sprig-${kind}-${v}`, at, c) : '') + img(`sprig-${kind}-${v}-k`, at)}</g>`;
     };
-    const renderedHead = (key, r, c, salt) => {
+    // lean: how far out from the heart of the bouquet the head sits (k, 0..1)
+    // and in which direction (a, degrees clockwise from straight up)
+    const renderedHead = (key, r, c, salt, lean) => {
       const R = opts.rendered && RENDERED[key];
       if (!R) return null;
       const g = R.side ? 1 : 1.12; // a real bunch is packed: the heads touch
       const w = r * R.w * g, h = r * (R.h || R.w) * g, v = xmur3(code + salt)() % R.v;
       const at = `x="${n1(-w / 2)}" y="${n1(-h / 2)}" width="${n1(w)}" height="${n1(h)}"`;
+      // heads around the edge turn outward, as they do in a real bunch: a
+      // three-quarter view facing the nearest rendered direction, turned the
+      // rest of the way. (Chosen from the position and the code alone, so the
+      // layout's random sequence is untouched.)
+      let name = `${key}-${v}`, turn = null;
+      if (R.t && lean && lean.k > LEAN_FROM) {
+        const d = clamp(Math.round(lean.a / 36) + 2, 0, 4);
+        name = `${key}-t${d}-${xmur3(code + salt + 't')() % R.t}`;
+        turn = clamp(lean.a - LEAN_DIRS[d], -24, 24);
+      }
       let s = '';
-      if (R.tint) s += img(`${key}-${v}`, at, c);
-      if (R.keep) s += img(`${key}-${v}-k`, at);
-      return { svg: s, side: !!R.side };
+      if (R.tint) s += img(name, at, c);
+      if (R.keep) s += img(`${name}-k`, at);
+      return { svg: s, side: !!R.side, turn };
     };
     const rng = makeRng('bouquet:' + code);
     const uid = 'b' + xmur3(code)().toString(36);
@@ -943,8 +958,12 @@
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
       const drawn = h.t.fn(ctx, rng, h.r, c);
-      const img = renderedHead(h.t.asset || h.key, h.r, c, 'h' + h.x + h.y);
-      if (img) {
+      const img = renderedHead(h.t.asset || h.key, h.r, c, 'h' + h.x + h.y,
+        { k: tilt, a: Math.atan2(h.x - TX, TY - 330 - h.y) / DEG });
+      if (img && img.turn !== null) {
+        // a three-quarter view: the foreshortening is in the render
+        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.turn)})" filter="url(#${uid}d${depth})">${img.svg}</g>`;
+      } else if (img) {
         // lighting is baked into the render, so top views stay nearly upright
         front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.side ? h.ang : h.ang * 0.4)}) scale(1,${n1(squash)})" filter="url(#${uid}d${depth})">${img.svg}</g>`;
       } else {
