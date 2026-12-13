@@ -54,7 +54,8 @@ SHAPES = {
 
 def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.0,
           lift=0.0, shape='obovate', round_top=0.32, teeth=0.0, ruffle=0.025,
-          crinkle=0.0, midrib=0.0, shade=None, nu=14, nv=18, cupf=None):
+          crinkle=0.0, midrib=0.0, shade=None, nu=14, nv=18, cupf=None,
+          tiltf=None, wrap=0.0, cupmax=1.4, skew=0.0):
     """Add one petal to bm and return its verts.
 
     Local frame: the flower's axis is +Z and its centre lies toward +Y. The
@@ -62,23 +63,31 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
     90 deg = flat), bends further outward along its length by `bend`, cups
     its edges toward the centre by `cup` (radians of arc each side) and rolls
     its upper edges back by `reflex`. It is then turned to angle `phi`.
+
+    tiltf(v) replaces tilt/bend with any lean profile (radians along the
+    length). wrap > 0 cups the petal around the flower's axis instead (1 =
+    exactly the arc at its distance from the axis), up to cupmax radians a
+    side. skew pushes one edge out and the other in, so that neighbours
+    overlap like roof tiles instead of passing through each other.
     """
     spine, normals = [], []
     p = Vector((0.0, -r0, lift))
     for j in range(nv + 1):
         v = j / nv
-        a = tilt + bend * v * v
+        a = tiltf(v) if tiltf else tilt + bend * v * v
         spine.append(p.copy())
         normals.append(Vector((0.0, math.cos(a), math.sin(a))))  # toward the centre
         p += Vector((0.0, -math.sin(a), math.cos(a))) * (L / nv)
 
     wob = [rnd.uniform(-1, 1) for _ in range(6)]
-    hwf = SHAPES[shape]
+    hwf = shape if callable(shape) else SHAPES[shape]
     rows = []
     for j in range(nv + 1):
         v = j / nv
         hw = W * hwf(v) * (1 + 0.06 * wob[0] * math.sin(v * 7))
         cupv = cup * (cupf(v) if cupf else 0.35 + 0.65 * v)
+        if wrap:
+            cupv = min(cupmax, wrap * hw / max(0.04, abs(spine[j].y)))
         row = []
         for i in range(nu + 1):
             u = i / nu * 2 - 1
@@ -92,6 +101,8 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
             else:
                 x, d = u * hw, 0.0
             d -= reflex * abs(u) ** 2.2 * v ** 2.5 * hw
+            if skew:
+                d -= skew * u * hw
             d += ruffle * W * math.sin(u * 6 + wob[2] * 4) * v ** 3
             if crinkle:
                 d += crinkle * W * (math.sin(u * 11 + v * 7 + wob[3] * 5) * 0.6
@@ -108,6 +119,7 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
     rot = Matrix.Rotation(phi, 3, 'Z')
     bv = [[bm.verts.new(rot @ pt) for pt in row] for row in rows]
     col = bm.loops.layers.color.verify()
+    uvl = bm.loops.layers.uv.verify()  # u across, v along: the material draws veins with it
     shade = shade or default_shade
     seed = rnd.random() * 100
     for j in range(nv):
@@ -116,6 +128,7 @@ def petal(bm, rnd, L, W, tilt=0.0, bend=0.0, cup=0.0, reflex=0.0, phi=0.0, r0=0.
             for loop, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
                 k = shade(ii / nu * 2 - 1, jj / nv, seed)
                 loop[col] = (k, k, k, 1.0)
+                loop[uvl].uv = (seed + (ii / nu - 0.5) * W * 2, jj / nv * L)
     return [v for row in bv for v in row]
 
 
@@ -270,10 +283,38 @@ def petal_surface(nt, bsdf):
     bsdf.inputs['Sheen Roughness'].default_value = 0.4
     noise = nt.nodes.new('ShaderNodeTexNoise')
     noise.inputs['Scale'].default_value = 60
+    # fine veins running the length of each petal (petal() lays out the UVs)
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    stretch = nt.nodes.new('ShaderNodeMapping')
+    stretch.inputs['Scale'].default_value = (34, 1.4, 1)
+    nt.links.new(uv.outputs['UV'], stretch.inputs['Vector'])
+    veins = nt.nodes.new('ShaderNodeTexNoise')
+    veins.inputs['Scale'].default_value = 1.0
+    veins.inputs['Detail'].default_value = 3
+    nt.links.new(stretch.outputs['Vector'], veins.inputs['Vector'])
+    height = nt.nodes.new('ShaderNodeMix')
+    height.data_type = 'FLOAT'
+    height.inputs['Factor'].default_value = 0.65
+    nt.links.new(noise.outputs['Fac'], height.inputs['A'])
+    nt.links.new(veins.outputs['Fac'], height.inputs['B'])
     bump = nt.nodes.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.07
-    nt.links.new(noise.outputs['Fac'], bump.inputs['Height'])
+    bump.inputs['Strength'].default_value = 0.16
+    nt.links.new(height.outputs['Result'], bump.inputs['Height'])
     nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    # the veins also show faintly in the colour
+    src = bsdf.inputs['Base Color']
+    if src.is_linked:
+        streak = nt.nodes.new('ShaderNodeMapRange')
+        streak.inputs['From Min'].default_value = 0.25
+        streak.inputs['From Max'].default_value = 0.75
+        streak.inputs['To Min'].default_value = 0.9
+        streak.inputs['To Max'].default_value = 1.04
+        nt.links.new(veins.outputs['Fac'], streak.inputs['Value'])
+        mul = nt.nodes.new('ShaderNodeVectorMath')
+        mul.operation = 'SCALE'
+        nt.links.new(src.links[0].from_socket, mul.inputs[0])
+        nt.links.new(streak.outputs['Result'], mul.inputs['Scale'])
+        nt.links.new(mul.outputs['Vector'], src)
     # petals are thin: some light passes through, so backlit ones glow
     out = nt.nodes['Material Output']
     tr = nt.nodes.new('ShaderNodeBsdfTranslucent')
@@ -734,38 +775,111 @@ def lily(rnd, o):
     return P, {}
 
 
+def tulip_hw(v):
+    """A tulip tepal: broad low down, a rounded shoulder, a soft point."""
+    rise = 0.36 + 0.64 * math.sin(min(1.0, v / 0.48) * math.pi / 2)
+    fall = max(0.0, 1 - max(0.0, (v - 0.48) / 0.52) ** 2.3) ** 0.6
+    return 0.02 + 0.98 * rise * fall
+
+
 def tulip(rnd, o):
+    """An egg-shaped cup: three inner tepals, three outer ones lapped over them."""
     P = Parts()
     phi0 = rnd.uniform(0, TAU)
-    for ring_ in range(2):
+    for ring_ in (1, 0):  # inner three, then the outer three
         for i in range(3):
-            petal(P.tint, rnd, 1.15 - 0.04 * ring_, 0.52, shape='obovate', round_top=0.45,
-                  tilt=rad(6 + 10 * o - 4 * ring_ + rnd.uniform(-3, 3)), bend=rad(-26 + 16 * o),
-                  cup=1.65, ruffle=0.01, r0=0.09 - 0.03 * ring_, lift=0.02 * ring_,
-                  phi=phi0 + (i + 0.5 * ring_) * TAU / 3 + rnd.uniform(-0.05, 0.05),
-                  shade=lambda u, v, s: 0.5 + 0.5 * min(1.0, v * 1.8) ** 0.7)
+            L = 1.2 - 0.05 * ring_ + rnd.uniform(-0.03, 0.03)
+            flare = rad(86 - 8 * ring_)
+            close = rad(27 - 17 * o + 5 * ring_ + rnd.uniform(-3, 3))
+            flick = rad(rnd.uniform(6, 16)) * (0.3 + o)
+
+            def lean(v, flare=flare, close=close, flick=flick):
+                # out from the stem, up the side of the cup, in toward the mouth,
+                # with the very tip turning out a touch
+                return (flare * math.exp(-4.3 * v) - rad(3) - close * v ** 2
+                        + flick * max(0.0, (v - 0.8) / 0.2) ** 2)
+            petal(P.tint, rnd, L, 0.5 - 0.05 * ring_, shape=tulip_hw, round_top=0.0, tiltf=lean,
+                  wrap=0.96, cupmax=1.32, skew=0.05, ruffle=0.014, midrib=0.05,
+                  r0=0.075 - 0.02 * ring_, lift=0.01 * ring_,
+                  phi=phi0 + (i + 0.5 * ring_) * TAU / 3 + rnd.uniform(-0.06, 0.06), nu=16, nv=26,
+                  shade=lambda u, v, s: (0.6 + 0.4 * min(1.0, v * 1.7) ** 0.7) * (1 - 0.06 * abs(u) ** 3))
+    return P, {'centred': False}
+
+
+def ribbed_bud(bm, M, L, R, ribs=7, k=0.6):
+    """A ribbed, barrel-shaped calyx along +Z (lavender), moved by M."""
+    segs, rings = ribs * 2, 7
+    col = bm.loops.layers.color.verify()
+    ring_v = []
+    for j in range(rings + 1):
+        t = j / rings
+        rr = R * (0.42 + 0.58 * math.sin(math.pi * min(1.0, t * 0.82 + 0.1)) ** 0.7)
+        if j == rings:
+            rr *= 0.55
+        ring_v.append([bm.verts.new(M @ Vector((rr * (1 + 0.14 * math.cos(ribs * TAU * q / segs)) * math.cos(TAU * q / segs),
+                                                rr * (1 + 0.14 * math.cos(ribs * TAU * q / segs)) * math.sin(TAU * q / segs),
+                                                L * t))) for q in range(segs)])
+    caps = [bm.verts.new(M @ Vector((0, 0, -0.02 * L))), bm.verts.new(M @ Vector((0, 0, L * 0.97)))]
+    faces = []
+    for q in range(segs):
+        q2 = (q + 1) % segs
+        faces.append(bm.faces.new((caps[0], ring_v[0][q2], ring_v[0][q])))
+        faces.append(bm.faces.new((caps[1], ring_v[-1][q], ring_v[-1][q2])))
+        for j in range(rings):
+            faces.append(bm.faces.new((ring_v[j][q], ring_v[j][q2], ring_v[j + 1][q2], ring_v[j + 1][q])))
+    for f in faces:
+        for q, loop in enumerate(f.loops):
+            loop[col] = (k, k, k, 1.0)
+    return faces
+
+
+def lavender(rnd, o):
+    """Whorls of ribbed calyces up a bare stem, some with their little flowers open."""
+    P = Parts()
+    Ltot = 4.2
+    stem = hsl(105, 24, 40)
+    lean = rnd.uniform(-0.08, 0.08)
+    axis = lambda z: Vector((lean * (z / Ltot) ** 2 * Ltot * 0.5, 0, z))
+    tube(P.k(stem), [axis(Ltot * q / 10) for q in range(11)], 0.034, 0.018, 8)
+    bract = hsl(70, 22, 44)
+    n = rnd.randint(9, 11)
+    for i in range(n):
+        t = i / (n - 1)
+        z = Ltot * (0.4 + 0.585 * t ** 0.82)      # lower whorls stand apart, upper ones crowd
+        s = 1.0 - 0.38 * t
+        m = rnd.randint(7, 9) if t < 0.9 else 5
+        a0 = rnd.uniform(0, TAU)
+        for k in range(m):
+            a = a0 + k * TAU / m + rnd.uniform(-0.2, 0.2)
+            el = rad(34 + 30 * t + rnd.uniform(-8, 8))
+            d = Vector((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el)))
+            M = (Matrix.Translation(axis(z + rnd.uniform(-0.03, 0.03)) + d * 0.03)
+                 @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+                 @ Matrix.Rotation(rnd.uniform(0, TAU), 4, 'Z'))
+            Lc = (0.27 + rnd.uniform(-0.03, 0.03)) * s
+            ribbed_bud(P.tint, M, Lc, 0.066 * s, k=rnd.uniform(0.42, 0.56))
+            if rnd.random() < 0.5 * (1 - t ** 3):   # an open flower: two lobes up, three down
+                vs = []
+                cs = s * rnd.uniform(0.85, 1.1)
+                for ph, big in ((0.5, 1.25), (-0.5, 1.25), (math.pi, 1.0), (math.pi - 1.0, 0.9), (math.pi + 1.0, 0.9)):
+                    vs += petal(P.tint, rnd, 0.1 * cs * big, 0.05 * cs * big, shape='round', round_top=0.4,
+                                tilt=rad(62 + rnd.uniform(-10, 10)), bend=rad(20), cup=0.4, ruffle=0.05,
+                                r0=0.012 * cs, phi=ph, nu=4, nv=5, shade=lambda u, v, s_: 0.86 + 0.14 * v)
+                transform(vs, M @ Matrix.Translation((0, 0, Lc * 1.02)))
+        for k in range(2):   # the small papery bracts under each whorl
+            a = a0 + k * math.pi
+            vs = petal(P.k(bract), rnd, 0.16 * s, 0.07 * s, shape='point', round_top=0.0, tilt=rad(58), cup=0.5,
+                       r0=0.02, phi=a, nu=4, nv=5)
+            transform(vs, Matrix.Translation(axis(z - 0.05)))
     return P, {'centred': False}
 
 
 def spike(rnd, o, kind):
-    """Lavender / delphinium / stock: florets up a stem, seen from the side."""
+    """Delphinium / stock: florets up a stem, seen from the side."""
     P = Parts()
     Ltot = 4.2
     stem = hsl(110, 30, 30)
     tube(P.k(stem), [Vector((0, 0, z)) for z in (0, Ltot * 0.5, Ltot * 0.99)], 0.035, 0.02, 8)
-    if kind == 'lavender':
-        n = 30
-        for i in range(n):
-            t = i / (n - 1)
-            z = Ltot * (0.22 + 0.76 * t)
-            s = 1.9 * (1 - 0.5 * t)
-            for k in range(6):
-                a = k * TAU / 6 + i * 0.6 + rnd.uniform(-0.2, 0.2)
-                d = Vector((math.cos(a), math.sin(a), 0.9 - 0.4 * t)).normalized()
-                M = Matrix.Translation(Vector((0, 0, z)) + d * 0.05 * s) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
-                vs = sphere(P.tint, Vector((0, 0, 0.07 * s)), 0.05 * s, (0.8, 0.8, 1.7), 8, 6, M=M)
-                paint(P.tint, {f for v in vs for f in v.link_faces}, 0.75)
-        return P, {'centred': False}
     n = 13 if kind == 'delphinium' else 16
     eye = hsl(50, 40, 90) if kind == 'delphinium' else hsl(48, 80, 62)
     for i in range(n):
@@ -800,52 +914,73 @@ def orient(verts, pos, normal, spin=0.0):
 
 
 def hydrangea(rnd, o):
-    """A dome of small four-petalled florets."""
+    """A mophead: a loose, lumpy dome of overlapping four-sepalled florets."""
     P = Parts()
-    n = 90
+    n = 66
+    lump = [(rnd.uniform(0, TAU), rnd.uniform(0, TAU), rnd.uniform(1.5, 3.5)) for _ in range(3)]
+    # the shaded inside of the head, seen in the gaps between florets
+    sphere(P.k(hsl(105, 28, 15)), Vector((0, 0, -0.5)), 0.8, (1, 1, 0.9), 24, 12)
+    bead = hsl(80, 22, 62)
     for i in range(n):
         # Fibonacci points over a cap of the sphere
-        z = 1 - (i + 0.5) / n * (1 - math.cos(rad(78)))
+        z = 1 - (i + 0.5) / n * (1 - math.cos(rad(84)))
         rr = math.sqrt(max(0.0, 1 - z * z))
-        a = i * GOLDEN
+        a = i * GOLDEN + rnd.uniform(-0.12, 0.12)
         nrm = Vector((rr * math.cos(a), rr * math.sin(a), z))
-        pos = nrm * 0.95 + Vector((0, 0, -0.55))
-        k = rnd.uniform(0.72, 1.0)
+        R = 0.9 + sum(0.035 * math.sin(f * a + p1) * math.sin(f * z * 2 + p2) for p1, p2, f in lump) + rnd.uniform(-0.05, 0.05)
+        pos = nrm * R + Vector((0, 0, -0.5))
+        face = (nrm + Vector((rnd.uniform(-0.32, 0.32), rnd.uniform(-0.32, 0.32), rnd.uniform(-0.1, 0.3)))).normalized()
+        k = rnd.uniform(0.7, 1.0)
+        size = rnd.uniform(0.25, 0.31)
+        m = 5 if rnd.random() < 0.15 else 4
         vs = []
-        size = rnd.uniform(0.17, 0.21)
-        for j in range(4):
-            vs += petal(P.tint, rnd, size, size * 0.7, shape='round', round_top=0.5,
-                        tilt=rad(78 + rnd.uniform(-8, 8)), bend=rad(10), cup=0.35, ruffle=0.04,
-                        r0=0.01, phi=j * TAU / 4 + rnd.uniform(-0.15, 0.15), nu=6, nv=6,
-                        shade=lambda u, v, s, k=k: k * (0.6 + 0.4 * min(1.0, v * 2.5)))
-        M = orient(vs, pos, nrm, rnd.uniform(0, TAU))
-        sphere(P.k(hsl(80, 30, 70)), Vector((0, 0, 0.01)), 0.018, (1, 1, 1), 6, 4, M=M)
+        for j in range(m):
+            big = 1.0 if j % 2 == 0 else rnd.uniform(0.82, 0.95)
+            vs += petal(P.tint, rnd, size * big, size * big * rnd.uniform(0.74, 0.86), shape='round', round_top=0.42,
+                        tilt=rad(70 + rnd.uniform(-10, 8)), bend=rad(rnd.uniform(4, 22)), cup=rnd.uniform(0.3, 0.6),
+                        ruffle=0.07, crinkle=0.012, skew=0.12, r0=0.012, lift=0.004 * j,
+                        phi=j * TAU / m + rnd.uniform(-0.14, 0.14), nu=8, nv=8,
+                        shade=lambda u, v, s, k=k: k * (0.62 + 0.38 * min(1.0, v * 2.2)) * (1 - 0.07 * (0.5 + 0.5 * math.cos(u * 9))))
+        M = orient(vs, pos, face, rnd.uniform(0, TAU))
+        sphere(P.k(bead), Vector((0, 0, 0.012)), 0.021, (1, 1, 0.9), 6, 4, M=M)
     return P, {}
 
 
 def protea(rnd, o):
-    """King protea: a cup of pointed bracts around a silky dome."""
+    """King protea: ranks of pointed bracts cupped around a silky, peaked dome."""
     P = Parts()
     phi0 = rnd.uniform(0, TAU)
-    N = 46
-    for i in range(N):
-        t = i / (N - 1)
-        L = 0.55 + 0.6 * t + rnd.uniform(-0.04, 0.04)
-        petal(P.tint, rnd, L, L * 0.24, shape='lance', round_top=0.0,
-              tilt=rad(18 + (30 + 22 * o) * t + rnd.uniform(-4, 4)), bend=rad(-6 + 14 * t),
-              cup=1.1, ruffle=0.0, midrib=0.2, r0=0.32 + 0.12 * t, lift=-0.1 - 0.25 * t,
-              phi=phi0 + i * GOLDEN, nu=8, nv=14,
-              shade=lambda u, v, s: 0.35 + 0.65 * min(1.0, v * 1.3) ** 0.9)
-    silk, tip = hsl(40, 35, 86), hsl(340, 45, 70)
-    R, H = 0.36, 0.3
-    for i in range(1, 260):
-        rr = math.sqrt(i / 260) * R
+    R, H, z0 = 0.52, 0.5, -0.12
+    # bracts: long ones standing close around the dome, shorter and broader
+    # ones lower down the cup, like the scales of an artichoke
+    ranks = ((15, 1.0, 0.2, 30 + 12 * o, 0.5, 0.0), (15, 0.86, 0.21, 42 + 12 * o, 0.53, -0.1),
+             (14, 0.68, 0.22, 55 + 9 * o, 0.56, -0.2), (13, 0.48, 0.21, 68 + 5 * o, 0.57, -0.3))
+    for q, (n, L, W, tl, r0, lift) in enumerate(ranks):
+        for i in range(n):
+            LL = L * rnd.uniform(0.92, 1.06)
+            petal(P.tint, rnd, LL, W * rnd.uniform(0.9, 1.1), shape='point', round_top=0.0,
+                  tilt=rad(tl + rnd.uniform(-5, 5)), bend=rad(-14 + 6 * q + rnd.uniform(-6, 6)),
+                  cup=0.95, cupf=lambda v: 1.0 - 0.35 * v, ruffle=0.01, midrib=0.1, skew=0.06,
+                  r0=r0, lift=lift, phi=phi0 + (i + 0.5 * (q % 2)) * TAU / n + rnd.uniform(-0.07, 0.07), nu=8, nv=14,
+                  # pale and silvery at the base and along the edges, colour deepening to the tip
+                  shade=lambda u, v, s: min(1.0, (0.98 - 0.34 * v ** 1.3) + 0.12 * abs(u) ** 3))
+    # the dome: a mass of fine silky styles, all leaning in to the peak
+    silk, deep = hsl(42, 38, 88), hsl(338, 38, 52)
+    dome(P.k(hsl(40, 30, 70)), R, H, z0=z0, rings=10, segs=32)
+    apex = Vector((0, 0, z0 + H + 0.1))
+    N = 620
+    for i in range(1, N):
+        rr = math.sqrt(i / N) * R * 0.99
         a = i * GOLDEN
-        p0 = Vector((rr * math.cos(a), rr * math.sin(a), dome_z(R, H, -0.12, rr)))
-        nrm = Vector((p0.x * 1.2, p0.y * 1.2, 0.6)).normalized()
-        pts = [p0, p0 + nrm * 0.12]
-        tube(P.k(silk), pts, 0.016, 0.01, 4)
-        sphere(P.k(tip if rr > R * 0.55 else silk), pts[-1], 0.016, (1, 1, 1), 5, 3)
+        p0 = Vector((rr * math.cos(a), rr * math.sin(a), dome_z(R, H, z0, rr)))
+        nrm = Vector((p0.x, p0.y, 0.25 + 0.5 * (1 - rr / R))).normalized()
+        to = (apex - p0).normalized()
+        Lh = rnd.uniform(0.13, 0.2)
+        pts = [p0 + nrm * (0.07 * q) * Lh / 0.16 + to * (0.11 * q * q) * Lh / 0.16 for q in (0.0, 0.5, 1.0)]
+        c = deep if rr < R * 0.34 else silk
+        tube(P.k(c), pts, 0.012, 0.006, 4)
+        if rr > R * 0.8 and i % 2:
+            sphere(P.k(deep), pts[-1], 0.012, (1, 1, 1), 5, 3)
     return P, {}
 
 
@@ -1019,14 +1154,53 @@ def orchid(rnd, o):
 
 
 def calla(rnd, o):
-    """A single spathe wrapped into a trumpet around a golden spadix (side view)."""
+    """One waxy spathe rolled into a funnel around a golden spadix (side view).
+
+    The tube is closed low down (its margins overlap in a spiral); higher up
+    they part into an oblique mouth, flare and roll back, and the back of the
+    limb rises to a recurved point.
+    """
     P = Parts()
-    # sits behind the axis with its open face toward the camera, top flaring back
-    petal(P.tint, rnd, 1.35, 0.6, shape='obovate', round_top=-0.25, tilt=rad(14 + 8 * o), bend=rad(34 + 12 * o),
-          cup=3.0, cupf=lambda v: 1.0 - 0.72 * v ** 1.6, reflex=0.9, ruffle=0.01, r0=0.1, phi=math.pi,
-          nu=20, nv=22,
-          shade=lambda u, v, s: 0.42 + 0.58 * min(1.0, v * 1.4) ** 0.7)
-    tube(P.k(hsl(46, 90, 50)), [Vector((0, 0.02, z)) for z in (0.0, 0.35, 0.66)], 0.05, 0.035, 8)
+    bm = P.tint
+    col = bm.loops.layers.color.verify()
+    uvl = bm.loops.layers.uv.verify()
+    Hh, nu, nv = 1.5, 44, 32
+    side = rnd.choice((-1, 1))
+    wob = [rnd.uniform(0, TAU) for _ in range(3)]
+    rows = []
+    for j in range(nv + 1):
+        v = j / nv
+        r = 0.062 + 0.075 * v + (0.3 + 0.07 * o) * v ** 2.7
+        Th = math.pi * (1.17 - (0.3 + 0.07 * o) * v ** 1.6)
+        row = []
+        for i in range(nu + 1):
+            u = i / nu * 2 - 1
+            th = u * Th
+            front = (1 - math.cos(th)) / 2                # 0 at the back, 1 at the front
+            rr = r + 0.016 * u * side                     # a spiral, so the margins overlap
+            rr *= 1 + (0.5 + 0.25 * o) * v ** 3 * abs(u) ** 2.5   # the margins flare
+            rr *= 1 + 0.03 * v ** 2 * math.sin(u * 7 + wob[0])
+            z = Hh * (v - 0.36 * v ** 1.8 * front)        # an oblique mouth, lower in front
+            z -= Hh * (0.06 + 0.07 * o) * v ** 3 * abs(u) ** 3    # ...whose lips roll down
+            tip = v ** 7 * math.exp(-(th / 0.5) ** 2)
+            z += Hh * 0.16 * tip
+            x, y = rr * math.sin(th), rr * math.cos(th)
+            y += (0.1 + 0.12 * o) * v ** 4 * math.exp(-(th / 1.0) ** 2) + 0.2 * tip   # the limb leans back
+            x += 0.05 * side * v ** 3 * math.sin(wob[1])
+            row.append(bm.verts.new((x, y, z)))
+        rows.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+            for loop, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                k = 0.5 + 0.5 * min(1.0, jj / nv * 1.5) ** 0.7
+                loop[col] = (k, k, k, 1.0)
+                loop[uvl].uv = (ii / nu * 1.6, jj / nv * Hh)
+    gold = hsl(46, 90, 50)
+    pts = [Vector((0.01 * math.sin(q), -0.012 * q, Hh * (0.1 + 0.12 * q))) for q in range(6)]
+    tube(P.k(gold), pts, 0.05, 0.04, 10)
+    sphere(P.k(gold), pts[-1], 0.04, (1, 1, 1.3), 10, 6)
+    tube(P.k(hsl(100, 34, 36)), [Vector((0, 0, -0.22)), Vector((0, 0, 0.03))], 0.06, 0.066, 10)
     return P, {'centred': False}
 
 
@@ -1099,7 +1273,7 @@ FLOWERS = {
     'daisy': (daisy, TOP[:4], (384, 384)),
     'cosmos': (cosmos, TOP[:4], (384, 384)),
     'tulip': (tulip, SIDE, (320, 320)),
-    'lavender': (lambda r, o: spike(r, o, 'lavender'), SPIKE, (240, 600)),
+    'lavender': (lavender, SPIKE, (240, 600)),
     'delphinium': (lambda r, o: spike(r, o, 'delphinium'), SPIKE, (240, 600)),
     'stock': (lambda r, o: spike(r, o, 'stock'), SPIKE, (240, 600)),
     'hydrangea': (hydrangea, TOP, (512, 512)),
