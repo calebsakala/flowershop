@@ -749,9 +749,9 @@ def daisy(rnd, o):
     for ring_ in range(2):
         n = rnd.randint(13, 15)
         for i in range(n):
-            petal(P.tint, rnd, 0.95 + rnd.uniform(-0.06, 0.05), 0.125, shape='strap', round_top=0.5,
+            petal(P.tint, rnd, 0.95 + rnd.uniform(-0.06, 0.05), 0.125, shape='strap', round_top=0.12,
                   tilt=rad(74 + 8 * ring_ + rnd.uniform(-6, 6)), bend=rad(rnd.uniform(0, 25)),
-                  cup=0.45, ruffle=0.03, r0=R * 0.85, lift=0.02 - 0.02 * ring_, midrib=0.2,
+                  cup=0.3, ruffle=0.03, r0=R * 0.85, lift=0.02 - 0.02 * ring_, midrib=0.1,
                   phi=(i + 0.5 * ring_) * TAU / n + rnd.uniform(-0.05, 0.05), nu=8)
     disc(P, rnd, R, H, [hsl(44, 92, 50), hsl(40, 90, 42)], 170, 0.017)
     return P, {}
