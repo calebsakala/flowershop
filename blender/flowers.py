@@ -208,6 +208,19 @@ def dome(bm, R, H, z0=0.0, rings=10, segs=40):
     return faces
 
 
+def lathe(bm, profile, segs=24, k=1.0):
+    """A surface of revolution about +Z through profile [(r, z), ...], shaded k."""
+    col = bm.loops.layers.color.verify()
+    rings = [[bm.verts.new((r * math.cos(TAU * q / segs), r * math.sin(TAU * q / segs), z)) for q in range(segs)]
+             for r, z in profile]
+    for j in range(len(rings) - 1):
+        for q in range(segs):
+            q2 = (q + 1) % segs
+            f = bm.faces.new((rings[j][q], rings[j][q2], rings[j + 1][q2], rings[j + 1][q]))
+            for loop in f.loops:
+                loop[col] = (k, k, k, 1.0)
+
+
 def dome_z(R, H, z0, r):
     return z0 + H * max(0.0, 1 - (r / R) ** 2)
 
@@ -1026,7 +1039,10 @@ def protea(rnd, o):
     # bracts: long ones standing close around the dome, shorter and broader
     # ones lower down the cup, like the scales of an artichoke
     ranks = ((16, 1.0, 0.19, 36 + 12 * o, 0.5, 0.0), (16, 0.9, 0.2, 44 + 12 * o, 0.52, -0.08),
-             (14, 0.7, 0.19, 50 + 9 * o, 0.53, -0.2), (12, 0.46, 0.19, 52 + 5 * o, 0.52, -0.3))
+             (14, 0.7, 0.19, 50 + 9 * o, 0.53, -0.2), (12, 0.46, 0.19, 52 + 5 * o, 0.52, -0.3),
+             (12, 0.4, 0.2, 40, 0.46, -0.44), (10, 0.34, 0.18, 32, 0.36, -0.6), (8, 0.3, 0.15, 26, 0.24, -0.76))
+    # the cup they grow from, down to the stem (seen when the head is turned away)
+    lathe(P.tint, [(0.07, -1.0), (0.12, -0.9), (0.3, -0.7), (0.44, -0.48), (0.52, -0.25), (0.53, -0.05)], k=0.5)
     for q, (n, L, W, tl, r0, lift) in enumerate(ranks):
         for i in range(n):
             LL = L * rnd.uniform(0.92, 1.06)
@@ -1051,7 +1067,7 @@ def protea(rnd, o):
         pts = [p0 + nrm * 0.035 * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
         c = deep if rr < R * 0.2 else (silk, silk2)[i % 3 == 0]
         tube(P.k(c), pts, 0.009, 0.004, 4)
-    return P, {'base': (0.62, -0.52)}
+    return P, {'base': None}
 
 
 def chrysanthemum(rnd, o):
