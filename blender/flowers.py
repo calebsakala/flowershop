@@ -22,6 +22,7 @@ Also runs inside a Blender binary, which is how to render on a GPU:
 
 Settings via environment: SIZE (px, long side), SAMPLES, PREVIEW, OUT_DIR,
 VIEWS=top|lean|all (the straight-on variants, the three-quarter views, both),
+ONLY=2,3 (just those variants of each flower named),
 DEVICE=GPU (GPU_TYPE=CUDA|OPTIX|HIP|METAL|ONEAPI picks the backend; default:
 the first one that has a device). Blender's own Python has no Pillow: install
 it somewhere (pip install --target DIR pillow) and put DIR on PYTHONPATH.
@@ -1406,6 +1407,7 @@ def main(names):
     man_path = os.path.join(OUT, 'manifest.json')
     manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
     views = os.environ.get('VIEWS', 'all')  # top | lean | all
+    only = [v for v in os.environ.get('ONLY', '').split(',') if v]  # e.g. ONLY=2,3: just those variants
     for name in names or FLOWERS:
         fn, variants, res = FLOWERS[name]
         lean_res = LEAN_RES
@@ -1421,7 +1423,7 @@ def main(names):
             lean_dirs = [(d, a) for d, a in enumerate(LEAN_DIRS) if not (PREVIEW and d % 2)]
             want_top = views in ('all', 'top')
             want_lean = views in ('all', 'lean') and n < LEAN_VARIANTS
-            if not (want_top or want_lean):
+            if not (want_top or want_lean) or (only and str(n) not in only):
                 continue
             # build the flower once, then photograph it from every side
             rnd = random.Random(f'{name}:{seed}')
