@@ -210,7 +210,13 @@
     $('view').hidden = false;
     const stage = $('stage');
     let b = show(stage, code);
-    $('names').textContent = sentence(b.names);
+    // why each flower is there (the old language of flowers); older bouquets only have names
+    $('names').textContent = b.meanings.length
+      ? b.meanings.map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ')
+      : sentence(b.names);
+    // the band under the bouquet is as tall as its words; the bouquet takes the rest of the screen
+    const foot = document.querySelector('#view footer');
+    new ResizeObserver(() => $('view').style.setProperty('--foot', foot.offsetHeight + 'px')).observe(foot);
     document.title = 'A bouquet for you';
 
     if (inkStyle) inkOn(stage, code);

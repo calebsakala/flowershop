@@ -72,14 +72,14 @@
   #view { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; overflow: hidden; overflow: clip; }
   /* the whole bouquet always fits the window: its height is set outright
      (a percentage would fall back to the width on wide screens and overflow) */
-  /* --foot is the height kept for the band under the bouquet: taller when
-     there is a note to offer, taller again on narrow screens where it wraps */
+  /* --foot is the height kept for the band under the bouquet. These are first
+     guesses; app.js then sets it to the band's real height as its words wrap */
   #view { --foot: 9.6rem; }
   #view:has(#hint[hidden]) { --foot: 4.4rem; }
   #view .bouquet { flex: none; width: 100%; height: calc(100vh - var(--foot)); height: calc(100dvh - var(--foot)); }
   #view .bouquet svg { height: calc(100vh - var(--foot)); height: calc(100dvh - var(--foot)); }
   /* the ink band: who it is from, a button for the note, what is in the bunch */
-  #view footer { align-self: stretch; height: var(--foot); box-sizing: border-box; padding: 0 1.75rem; display: flex; flex-direction: column; justify-content: center;
+  #view footer { align-self: stretch; min-height: 4.4rem; box-sizing: border-box; padding: .9rem 1.75rem; display: flex; flex-direction: column; justify-content: center;
     background: #3a2f2a; color: #f7efe6; transition: opacity .6s ease; }
   body.dark #view footer { background: #10151f; }
   #view .hint { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; margin: 0; padding: .2rem 0 .75rem; }
@@ -89,7 +89,7 @@
   #view .hint button:hover { animation: none; }
   #view .about { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
   #view .hint:not([hidden]) + .about { border-top: 1px solid rgba(247,239,230,.25); padding-top: .55rem; }
-  #view .names { margin: 0; font-size: .9rem; color: #dccfbf; }
+  #view .names { margin: 0; font-size: .9rem; line-height: 1.45; color: #dccfbf; }
   #view .make { flex: none; color: #f7efe6; font-size: .9rem; min-height: 44px; display: inline-flex; align-items: center; }
   body.reading #view footer { opacity: 0; pointer-events: none; }
   /* two styles, chosen by the sender and carried in the link: the rendered
@@ -147,7 +147,7 @@
   @media (max-width: 560px) {
     #view { --foot: 12rem; }
     #view:has(#hint[hidden]) { --foot: 6.2rem; }
-    #view footer { padding: 0 1.1rem; }
+    #view footer { padding: .8rem 1.1rem; }
     #view .hint span { font-size: 1.15rem; }
     #view .about { flex-direction: column; align-items: flex-start; gap: 0; }
   }
@@ -173,7 +173,12 @@
   }
   .paper .words { margin: 0; font-size: clamp(1.15rem, 3.4vw, 1.45rem); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   .paper .sign { margin: 1.6rem 0 0; color: rgba(58,47,42,.6); font-style: italic; font-size: .98rem; }
-  .paper .again { margin-top: 1.4rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
+  /* a long note scrolls inside the paper, so the two actions below it stay in view */
+  .paper { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100vh - 2.4rem); max-height: calc(100dvh - 2.4rem); }
+  .paper .scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -.5rem; padding: 0 .5rem 1.2rem;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); }
+  .paper .again { flex: none; margin-top: .4rem; display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
+  .paper .again > * { white-space: nowrap; }
   .paper .again button { background: #3a2f2a; color: #fbf6ec; }
   .paper > * { opacity: 0; }
   #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
@@ -227,9 +232,9 @@
   <div id="reveal" hidden>
     <div class="wash" id="wash"></div>
     <article class="paper" id="paper">
-      <p class="words" id="words"></p>
-      <p class="sign" id="sign"></p>
-      <div class="again"><a href="/">Send your own bouquet →</a><button type="button" id="back">See the flowers</button></div>
+      <div class="scroll"><p class="words" id="words"></p>
+      <p class="sign" id="sign"></p></div>
+      <div class="again"><a href="/">Send your own →</a><button type="button" id="back">See the flowers</button></div>
     </article>
   </div>
 
