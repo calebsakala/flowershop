@@ -4,10 +4,13 @@
   const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // message -> code: three characters the words choose (theme, featured flower,
-  // colour wish; see Bouquet.prefix) + a fingerprint of the words
+  // message -> code: 'AAA' + a fingerprint of the words. The bouquet is drawn
+  // from the fingerprint alone, so every language gets the same treatment.
+  // (For a while the three leading characters were chosen by English keywords:
+  // a theme, a named flower, a colour. Those links still open their bouquets,
+  // because flowers.js still reads the characters; new links leave them at 'AAA'.)
   async function codeFor(message) {
-    return Bouquet.prefix(message) + (await fingerprint(message));
+    return 'AAA' + (await fingerprint(message));
   }
 
   // first 9 bytes of SHA-256, as 12 url-safe characters (the whole code of older links)
@@ -184,8 +187,9 @@
 
     const words = path ? unpackWords(location.hash.slice(1)) : null;
     // only show words that really belong to this bouquet
-    (words ? (code.length === 12 ? fingerprint(words) : codeFor(words)) : Promise.resolve(null)).then((c) => {
-      if (c !== code) return;
+    // (the fingerprint is the last 12 characters of every code, old or new)
+    (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
+      if (c !== code.slice(-12)) return;
       $('hint').hidden = false;
       let opening = false;
       const open = () => {
@@ -208,7 +212,7 @@
     const privacy = () => {
       $('privacy').textContent = $('withwords').checked
         ? 'They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.'
-        : "They'll see only the flowers. The link holds a fingerprint of your words and the mood they chose, not the words themselves.";
+        : "They'll see only the flowers. The link holds only a fingerprint of your words, not the words themselves.";
     };
     const setLink = () => {
       if (!current) return;

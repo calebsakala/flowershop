@@ -1,6 +1,6 @@
 # Flowershop
 
-Write a message, get a link. The link opens a bouquet chosen by the words, and the recipient taps it to unfold the note.
+Write a message, get a link. The link opens a bouquet drawn from a fingerprint of the words, and the recipient taps it to unfold the note.
 
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
@@ -14,7 +14,7 @@ It is a static site with no build step. Any host works as long as unknown paths 
 
 `/<code>#<words>`
 
-- **code:** 3 characters the words choose, then a 12-character SHA-256 fingerprint of the words. The 3 characters are a theme (love, thanks, sorry, celebrate, sympathy and so on), a featured flower (name one, or use its emoji) and a colour wish. Links made before the 3 characters were added have 12-character codes and keep their original bouquets.
+- **code:** `AAA`, then a 12-character SHA-256 fingerprint of the words. The whole bouquet (palette, flowers, arrangement) is drawn from a random sequence seeded by the code, so the choice is the same in every language. Two older kinds of link still open their original bouquets: 12-character codes (before more flowers were added), and 15-character codes whose first 3 characters were chosen from English keywords in the message (a theme, a named flower, a colour wish). `flowers.js` still reads those characters.
 - **words:** the message, base64url-encoded, after the `#`. Browsers never send the `#` part to a server. The page only shows the words if they match the code. The sender can leave them out and send only the flowers.
 
 ## Flowers
