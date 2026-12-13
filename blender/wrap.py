@@ -133,7 +133,7 @@ def ribbon(bm, rnd, rw):
     # the band hugging the paper at the waist
     band = [Vector(((rw + 0.03) * math.cos(a), (rw + 0.03) * math.sin(a), 0.02 * math.sin(3 * a)))
             for a in [TAU * k / 48 for k in range(49)]]
-    strip(bm, band, W, lambda k, p, tg: Vector((0, 0, 1)))
+    strip(bm, band, W * 0.75, lambda k, p, tg: Vector((p.x, p.y, 0)).normalized(), arch=0.03)
     knot = Vector((0, -rw - 0.09, 0.0))
     # loops: each leaves the knot toward the camera, swings out to the side and
     # returns behind, so from the front the satin shows its full width, pinched
