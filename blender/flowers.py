@@ -13,7 +13,14 @@ transparent background in two layers:
     python blender/flowers.py rose daisy   # just these
     PREVIEW=1 python blender/flowers.py    # fast, small, one variant each
 
-Settings via environment: SIZE (px, long side), SAMPLES, PREVIEW.
+Also runs inside a Blender binary, which is how to render on a GPU:
+
+    blender -b --python-use-system-env --python blender/flowers.py -- rose daisy
+
+Settings via environment: SIZE (px, long side), SAMPLES, PREVIEW, OUT_DIR,
+DEVICE=GPU (GPU_TYPE=CUDA|OPTIX|HIP|METAL|ONEAPI picks the backend; default:
+the first one that has a device). Blender's own Python has no Pillow: install
+it somewhere (pip install --target DIR pillow) and put DIR on PYTHONPATH.
 """
 import json
 import math
@@ -346,11 +353,38 @@ def to_objects(parts, petals_keep=None):
     return obs
 
 
+def use_gpu(sc):
+    """Render on the GPU when DEVICE=GPU and Cycles can find one."""
+    if os.environ.get('DEVICE', '').upper() != 'GPU':
+        return
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in (os.environ.get('GPU_TYPE'), 'OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+        if not kind:
+            continue
+        try:
+            prefs.compute_device_type = kind.upper()
+        except TypeError:
+            continue
+        prefs.get_devices()
+        if any(d.type == kind.upper() for d in prefs.devices):
+            for d in prefs.devices:
+                d.use = d.type == kind.upper()
+            sc.cycles.device = 'GPU'
+            return
+    print('DEVICE=GPU but no GPU found: rendering on the CPU', flush=True)
+
+
+def argv():
+    """Our arguments: after `--` inside Blender, otherwise all of them."""
+    return sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+
+
 def setup_scene(res_x, res_y, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
+    use_gpu(sc)
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
@@ -1112,4 +1146,4 @@ def main(names):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    main(argv())
