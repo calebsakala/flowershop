@@ -288,6 +288,8 @@
     $('compose').hidden = false;
     const msg = $('msg');
     let timer, latest = 0, current = null, style = 'real';
+    let lastKey = 0;
+    const PAUSE = 700; // ms of quiet typing before the bouquet is redrawn
     const setLink = () => {
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
@@ -315,6 +317,7 @@
       }
       const c = await codeFor(text);
       if (mine !== latest) return;
+      if (performance.now() - lastKey < PAUSE) { timer = setTimeout(settle, PAUSE); return; } // typing started again
       const b = show($('preview'), c);
       $('chosen').textContent = chosen(b);
       $('chosen').hidden = false;
@@ -350,9 +353,17 @@
       if (style === 'ink') inkOn($('preview'), current.code);
       setLink();
     }));
+    // Drawing a new bouquet blocks the page for a moment, so wait until the
+    // typing has paused, and never swap the picture in while keys are going.
+    const settle = () => {
+      const wait = lastKey + PAUSE - performance.now();
+      if (wait > 0) timer = setTimeout(settle, wait);
+      else update();
+    };
     msg.addEventListener('input', () => {
+      lastKey = performance.now();
       clearTimeout(timer);
-      timer = setTimeout(update, 350);
+      timer = setTimeout(settle, PAUSE);
     });
     // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
     if (navigator.share) {
