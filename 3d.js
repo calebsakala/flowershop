@@ -3,16 +3,15 @@
    so the heads shade each other, and drawn like an inked illustration: flat
    bands of colour, ink lines where surfaces meet, paper grain.
 
-   /3d.html?c=<code>   (any code from a share link; drag to turn the bouquet) */
+   mount(host, code) draws into `host` (sized by CSS) and returns { setActive }.
+   Used by the share page's "Ink" style, and on its own at /3d.html?c=<code>. */
 import * as THREE from 'three';
 import { GLTFLoader } from '/vendor/three/GLTFLoader.js';
 
-const code = new URLSearchParams(location.search).get('c') || 'AAAwzCE_qplrbu-';
-const b = Bouquet.render(code, { rendered: true });
-const L = b.layout;
-document.body.style.background = b.bg;
-const status = document.getElementById('status');
 const DEG = Math.PI / 180;
+
+export function mount(host, code, status) {
+const L = Bouquet.render(code, { rendered: true }).layout;
 
 // seeded randomness of our own, so a link always shows the same bouquet
 let seed = [...code].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0, 0x9e3779b9);
@@ -26,7 +25,7 @@ const hex = (h) => new THREE.Color().setHex(parseInt(h, 16), THREE.SRGBColorSpac
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.prepend(renderer.domElement);
+host.append(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 80);
 const bunch = new THREE.Group(); // everything, turning about the tie point
@@ -148,7 +147,7 @@ async function build() {
   };
   L.spikes.forEach((s) => add(s, true));
   L.heads.forEach((h) => add(h, false));
-  status.style.opacity = 0;
+  if (status) status.style.opacity = 0;
 }
 
 // ---------- drawing: colour pass, normals pass, then ink the edges ----------
@@ -188,7 +187,7 @@ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ink);
 const flat = new THREE.Scene().add(quad), still = new THREE.Camera();
 
 function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), dpr = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   colourRT.setSize(w * dpr, h * dpr);
@@ -201,19 +200,24 @@ function resize() {
   camera.lookAt(0, 2.15, 0);
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+new ResizeObserver(resize).observe(host);
 resize();
 
 // the pointer turns the bouquet a little and the nearest heads lean away from it
 const ptr = new THREE.Vector2(0, 0), turn = new THREE.Vector2(0, 0);
 let near = null;
-addEventListener('pointermove', (e) => { ptr.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); near = ptr.clone(); });
+addEventListener('pointermove', (e) => {
+  const r = host.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2).clampScalar(-1.2, 1.2);
+  near = ptr.clone();
+});
 addEventListener('pointerleave', () => { ptr.set(0, 0); near = null; });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const proj = new THREE.Vector3();
 
-let t0 = null;
+let t0 = null, active = true, ready = false;
 function frame(ms) {
+  if (!active) return;
   const t = ms / 1000;
   if (t0 === null) t0 = t;
   turn.lerp(ptr, 0.06);
@@ -246,5 +250,8 @@ function frame(ms) {
   renderer.render(flat, still);
   requestAnimationFrame(frame);
 }
-build().then(() => { window.bouquetReady = true; requestAnimationFrame(frame); })
-  .catch((e) => { status.textContent = 'The flowers could not be loaded.'; console.error(e); });
+build().then(() => { ready = true; window.bouquetReady = true; requestAnimationFrame(frame); })
+  .catch((e) => { if (status) status.textContent = 'The flowers could not be loaded.'; console.error(e); });
+// drawing stops while the bouquet is not on show
+return { setActive(on) { const was = active; active = on; if (on && !was && ready) { t0 = null; requestAnimationFrame(frame); } } };
+}

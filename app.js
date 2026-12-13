@@ -185,6 +185,22 @@
     $('names').textContent = sentence(b.names);
     document.title = 'A bouquet for you';
 
+    // Realistic or Ink: the choice is remembered on this device. The ink
+    // style's code and models are only fetched the first time it is chosen.
+    let ink = null;
+    const setStyle = (name) => {
+      const on = name === 'ink';
+      document.body.classList.toggle('ink', on);
+      document.querySelectorAll('#style button').forEach((el) => el.setAttribute('aria-pressed', String((el.dataset.style === 'ink') === on)));
+      try { localStorage.setItem('style', on ? 'ink' : 'real'); } catch (e) { /* private mode: not remembered */ }
+      if (on && !ink) ink = import('/3d.js').then((m) => m.mount($('ink'), code)).catch(() => (setStyle('real'), (ink = null)));
+      else if (ink) ink.then((v) => v && v.setActive(on));
+    };
+    document.querySelectorAll('#style button').forEach((el) => el.addEventListener('click', () => setStyle(el.dataset.style)));
+    let saved = null;
+    try { saved = localStorage.getItem('style'); } catch (e) { /* ignore */ }
+    if (new URLSearchParams(location.search).get('style') === 'ink' || (saved === 'ink' && rendered)) setStyle('ink');
+
     const words = path ? unpackWords(location.hash.slice(1)) : null;
     // only show words that really belong to this bouquet
     // (the fingerprint is the last 12 characters of every code, old or new)
