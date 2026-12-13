@@ -2,9 +2,16 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // message -> short code: first 9 bytes of SHA-256, as 12 url-safe characters
+  // message -> code: three characters the words choose (theme, featured flower,
+  // colour wish; see Bouquet.prefix) + a fingerprint of the words
   async function codeFor(message) {
+    return Bouquet.prefix(message) + (await fingerprint(message));
+  }
+
+  // first 9 bytes of SHA-256, as 12 url-safe characters (the whole code of older links)
+  async function fingerprint(message) {
     const data = new TextEncoder().encode(message.trim().replace(/\s+/g, ' '));
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
     let out = '';
@@ -15,8 +22,23 @@
     return out;
   }
 
-  // ?3d swaps in the Blender-rendered flower heads (assets/, see blender/)
-  const rendered = new URLSearchParams(location.search).has('3d');
+  // the words ride in the link's #fragment, which browsers never send to a server
+  const packWords = (text) => {
+    let bin = '';
+    for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const unpackWords = (s) => {
+    try {
+      const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+      return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // flowers are Blender renders (assets/, see blender/); ?flat draws the original SVG ones
+  const rendered = !new URLSearchParams(location.search).has('flat');
 
   function show(target, code) {
     const b = Bouquet.render(code, { rendered });
@@ -27,7 +49,20 @@
     target.style.animation = '';
     document.body.style.setProperty('--bg', b.bg);
     document.body.classList.toggle('dark', b.dark);
+    Alive.attach(target);
     return b;
+  }
+
+  const MOODS = {
+    love: 'Your words sound like love', thanks: 'Your words sound grateful', sorry: 'Your words sound sorry',
+    sympathy: 'Your words are gentle', celebrate: 'Your words want to celebrate', getwell: 'Your words wish them well',
+    friends: 'Your words sound like friendship', baby: 'Your words welcome someone new', missyou: 'Your words miss someone',
+    mother: 'Your words are for a mother', night: 'Your words feel like night',
+  };
+  function chosen(b) {
+    const list = b.meanings.slice(0, 3).map(([n, m]) => `${n} for ${m}`);
+    const said = list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
+    return MOODS[b.theme] ? `${MOODS[b.theme]}, so: ${said}.` : `${said.charAt(0).toUpperCase() + said.slice(1)}.`;
   }
 
   function sentence(names) {
@@ -35,32 +70,165 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  const code = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '')) || location.hash.slice(1);
+  // ---------- the reveal: flowers unravel, the wrap becomes the note ----------
+  const OIL =
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="oil" x="-5%" y="-5%" width="110%" height="110%">` +
+    `<feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="7" result="t"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="t" scale="26" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feMorphology operator="dilate" radius="2.2" in="d" result="m"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="g"/>` +
+    `<feDisplacementMap in="m" in2="g" scale="5" result="b"/><feGaussianBlur in="b" stdDeviation="1.1"/>` +
+    `</filter></svg>`;
+
+  function unravel(stage, b, words) {
+    const svg = stage.querySelector('svg');
+    const ribbon = svg.querySelector('.ribbon');
+    const from = ribbon.getBoundingClientRect();
+    const quick = still();
+
+    // a painted memory of these exact flowers, behind the paper
+    $('painting').innerHTML = OIL + b.svg.split(b.uid).join(b.uid + 'p');
+    $('painting').querySelector('svg:last-child').style.filter = 'url(#oil) saturate(.7) contrast(.92) brightness(1.06)';
+    $('words').textContent = words;
+    $('sign').textContent = b.meanings.length
+      ? b.meanings.slice(0, 4).map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ')
+      : sentence(b.names) + ', for you.';
+    const reveal = $('reveal');
+    reveal.hidden = false;
+    reveal.classList.remove('open');
+    document.body.style.overflow = 'hidden';
+
+    if (!quick) {
+      // blooms fly apart from the tie point, greenery falls open
+      const TX = 400, TY = 775;
+      svg.querySelectorAll('.bloom').forEach((el, i) => {
+        const x = +el.dataset.x, y = +el.dataset.y;
+        const dx = x - TX, dy = y - TY, d = Math.hypot(dx, dy) || 1;
+        const dist = 260 + Math.random() * 260;
+        el.style.transformBox = 'view-box';
+        el.style.transformOrigin = `${x}px ${y}px`;
+        el.animate(
+          [
+            { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+            { transform: `translate(${(dx / d) * dist}px,${(dy / d) * dist - 120}px) rotate(${(Math.random() - 0.5) * 140}deg) scale(${0.8 + Math.random() * 0.5})`, opacity: 0 },
+          ],
+          { duration: 1100 + Math.random() * 500, delay: 40 + i * 22, easing: 'cubic-bezier(.45,0,.7,.4)', fill: 'forwards' }
+        );
+      });
+      svg.querySelectorAll('.sway').forEach((el) => {
+        el.style.transformBox = 'view-box';
+        el.style.transformOrigin = `${TX}px ${TY}px`;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        el.animate(
+          [{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `rotate(${side * (40 + Math.random() * 50)}deg)`, opacity: 0 }],
+          { duration: 1200 + Math.random() * 400, delay: 150 + Math.random() * 250, easing: 'cubic-bezier(.5,0,.75,.5)', fill: 'forwards' }
+        );
+      });
+      ribbon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 450, fill: 'forwards' });
+      svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 800, fill: 'forwards' });
+    }
+
+    // the painting and wash come up behind
+    $('painting').animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 0.95, transform: 'scale(1)' }],
+      { duration: quick ? 1 : 1800, delay: quick ? 0 : 700, easing: 'ease-out', fill: 'forwards' });
+    $('wash').animate([{ opacity: 0 }, { opacity: 0.4 }], { duration: quick ? 1 : 1800, delay: quick ? 0 : 700, fill: 'forwards' });
+
+    // the bow becomes the paper: it starts as the knot, unfolds to the note
+    const paper = $('paper');
+    const to = paper.getBoundingClientRect();
+    const sx = from.width / to.width, sy = from.height / to.height;
+    const tx = from.left + from.width / 2 - (to.left + to.width / 2), ty = from.top - to.top;
+    const done = paper.animate(
+      quick ? [{ opacity: 0 }, { opacity: 1 }] : [
+        { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 0, offset: 0 },
+        { transform: `translate(${tx}px,${ty}px) scale(${sx},${sy}) rotate(-14deg)`, opacity: 1, offset: 0.12 },
+        { transform: `translate(0,${to.height * 0.25}px) scale(.62,.07) rotate(-4deg)`, opacity: 1, offset: 0.5 },
+        { transform: 'translate(0,0) scale(.62,1) rotate(-2deg)', offset: 0.75 },
+        { transform: 'translate(0,0) scale(1,1) rotate(-1deg)', opacity: 1, offset: 1 },
+      ],
+      { duration: quick ? 300 : 1500, delay: quick ? 0 : 350, easing: 'cubic-bezier(.3,.6,.25,1)', fill: 'both' }
+    );
+    setTimeout(() => reveal.classList.add('open'), quick ? 0 : 1500); // words surface as it flattens
+    done.finished.catch(() => {});
+  }
+
+  function closeReveal(stage, code) {
+    $('reveal').hidden = true;
+    document.body.style.overflow = '';
+    $('painting').getAnimations().forEach((a) => a.cancel());
+    $('wash').getAnimations().forEach((a) => a.cancel());
+    $('paper').getAnimations().forEach((a) => a.cancel());
+    return show(stage, code);
+  }
+
+  // ---------- pages ----------
+  const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
+  const code = path && path !== 'index.html' ? path : location.hash.slice(1);
 
   if (code && code !== 'index.html') {
     // someone opened a bouquet link
     $('view').hidden = false;
-    const b = show($('stage'), code);
+    const stage = $('stage');
+    let b = show(stage, code);
     $('names').textContent = sentence(b.names);
     document.title = 'A bouquet for you';
+
+    const words = path ? unpackWords(location.hash.slice(1)) : null;
+    // only show words that really belong to this bouquet
+    (words ? (code.length === 12 ? fingerprint(words) : codeFor(words)) : Promise.resolve(null)).then((c) => {
+      if (c !== code) return;
+      $('hint').hidden = false;
+      let opening = false;
+      const open = () => {
+        if (opening || !$('reveal').hidden) return;
+        opening = true;
+        setTimeout(() => {
+          unravel(stage, b, words.trim());
+          opening = false;
+        }, still() ? 0 : 280); // let the ruffle start first
+      };
+      stage.addEventListener('ruffle', open);
+      $('hint').addEventListener('click', open);
+      $('back').addEventListener('click', () => (b = closeReveal(stage, code)));
+      addEventListener('keydown', (e) => e.key === 'Escape' && !$('reveal').hidden && (b = closeReveal(stage, code)));
+    });
   } else {
     $('compose').hidden = false;
     const msg = $('msg');
-    let timer, latest = 0;
+    let timer, latest = 0, current = null;
+    const privacy = () => {
+      $('privacy').textContent = $('withwords').checked
+        ? 'They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.'
+        : "They'll see only the flowers. The link holds a fingerprint of your words and the mood they chose, not the words themselves.";
+    };
+    const setLink = () => {
+      if (!current) return;
+      $('link').textContent = location.origin + '/' + current.code + ($('withwords').checked ? '#' + packWords(current.text) : '');
+      $('copy').textContent = 'Copy link';
+    };
     const update = async () => {
       const text = msg.value.trim();
       const mine = ++latest;
       if (!text) {
         $('linkrow').hidden = true;
+        $('chosen').hidden = true;
+        current = null;
         return;
       }
       const c = await codeFor(text);
       if (mine !== latest) return;
-      show($('preview'), c);
-      $('link').textContent = location.origin + '/' + c;
+      const b = show($('preview'), c);
+      $('chosen').textContent = chosen(b);
+      $('chosen').hidden = false;
+      current = { code: c, text };
+      setLink();
       $('linkrow').hidden = false;
-      $('copy').textContent = 'Copy link';
     };
+    privacy();
+    $('withwords').addEventListener('change', () => {
+      privacy();
+      setLink();
+    });
     msg.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(update, 350);

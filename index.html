@@ -55,19 +55,53 @@
   #view footer { padding: 0 1.2rem 1.4rem; text-align: center; }
   #view .names { font-style: italic; font-size: 1.05rem; margin: 0 0 .35rem; }
   #view .make { color: var(--soft); font-size: .9rem; }
+  #view .hint { margin: 0 0 .5rem; font-size: 1.02rem; letter-spacing: .01em; animation: breathe 2.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .bouquet svg { overflow: visible; }
+  .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
+  .withwords { display: flex; gap: .5rem; align-items: center; margin: .9rem .2rem 0; color: var(--soft); font-size: .92rem; cursor: pointer; }
+  .withwords input { accent-color: var(--ink); width: 1rem; height: 1rem; margin: 0; }
+
+  /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
+  #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: auto; }
+  #reveal .painting { position: fixed; inset: -4%; display: grid; place-items: center; opacity: 0; pointer-events: none; }
+  #reveal .painting svg { width: 100%; height: 100%; }
+  #reveal .wash { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+  .paper {
+    position: relative; width: min(560px, 100%); padding: clamp(1.8rem, 6vw, 3.2rem) clamp(1.5rem, 6vw, 3.4rem) clamp(1.6rem, 5vw, 2.6rem);
+    color: #3a2f2a; border-radius: 3px; transform-origin: 50% 0;
+    background:
+      radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg, rgba(0,0,0,0) 49.6%, rgba(90,70,50,.07) 50%, rgba(0,0,0,0) 50.6%),
+      var(--paper, #fbf6ec);
+    box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 30px 60px -20px rgba(40,25,15,.45), 0 8px 18px -8px rgba(40,25,15,.25);
+  }
+  .paper::after { /* fibre texture */
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .paper .words { margin: 0; font-size: clamp(1.15rem, 3.4vw, 1.45rem); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .paper .sign { margin: 1.6rem 0 0; color: rgba(58,47,42,.6); font-style: italic; font-size: .98rem; }
+  .paper .again { margin-top: 1.4rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
+  .paper .again button { background: #3a2f2a; color: #fbf6ec; }
+  .paper > * { opacity: 0; }
+  #reveal.open .paper > * { opacity: 1; transition: opacity .7s ease; }
 </style>
 </head>
 <body>
   <main id="compose" hidden>
     <div class="words">
       <h1>Say it with flowers.</h1>
-      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
+      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone. Name a flower or a colour and it'll find its way in.</p>
       <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
       <div class="link" id="linkrow" hidden>
         <output id="link"></output>
         <button id="copy" type="button">Copy link</button>
       </div>
-      <p class="note">They'll see only the flowers. Your words never leave this page — the link holds a fingerprint of them, not the message itself.</p>
+      <p class="chosen" id="chosen" hidden></p>
+      <label class="withwords"><input type="checkbox" id="withwords" checked> Tuck my words into the bouquet</label>
+      <p class="note" id="privacy"></p>
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will grow here as you type.</div></div>
   </main>
@@ -75,12 +109,24 @@
   <main id="view" hidden>
     <div class="bouquet" id="stage"></div>
     <footer>
+      <p class="hint" id="hint" hidden>Tap the bouquet to read the note</p>
       <p class="names" id="names"></p>
       <a class="make" href="/">Someone turned their words into these flowers. Send your own →</a>
     </footer>
   </main>
 
+  <div id="reveal" hidden>
+    <div class="painting" id="painting"></div>
+    <div class="wash" id="wash"></div>
+    <article class="paper" id="paper">
+      <p class="words" id="words"></p>
+      <p class="sign" id="sign"></p>
+      <div class="again"><a href="/">Send your own bouquet →</a><button type="button" id="back">See the flowers</button></div>
+    </article>
+  </div>
+
 <script src="/flowers.js"></script>
+<script src="/alive.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

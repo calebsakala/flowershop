@@ -527,9 +527,40 @@
   };
 
   // ---------- rendered (Blender) heads ----------
-  // Neutral renders from blender/rose.py, recoloured here with a gradient map:
-  // the render's brightness picks a colour from deep shadow to pale highlight.
-  const RENDERED = { rose: { variants: 6, size: 2.25 } };
+  // Renders from blender/flowers.py (see assets/manifest.json). Each has a grey
+  // petal layer, recoloured here with a gradient map (the render's brightness
+  // picks a colour from deep shadow to pale highlight), and/or a "keep" layer
+  // (-k) of parts with their own colour: centres, stamens, stems.
+  //   v: variants   w, h: image size in units of the head's radius
+  const RENDERED = {
+    rose: { v: 6, w: 2.2, tint: 1 },
+    peony: { v: 6, w: 2.2, tint: 1, keep: 1 },
+    dahlia: { v: 6, w: 2.2, tint: 1 },
+    sunflower: { v: 6, w: 2.2, keep: 1 },
+    lily: { v: 6, w: 2.3, tint: 1, keep: 1 },
+    ranunculus: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    anemone: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    poppy: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    daisy: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    cosmos: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    tulip: { v: 4, w: 1.82, tint: 1, side: 1 }, // side view, like the SVG tulip (1.75r tall)
+    lavender: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 }, // spikes: 4.2r tall
+    delphinium: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+    stock: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+    hydrangea: { v: 6, w: 2.2, tint: 1, keep: 1 },
+    protea: { v: 6, w: 2.3, tint: 1, keep: 1 },
+    chrysanthemum: { v: 6, w: 2.2, tint: 1 },
+    gerbera: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    carnation: { v: 4, w: 2.2, tint: 1 },
+    lisianthus: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    alstroemeria: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    zinnia: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    scabiosa: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    orchid: { v: 4, w: 2.2, tint: 1, keep: 1 },
+    calla: { v: 4, w: 1.82, tint: 1, keep: 1, side: 1 },
+    snapdragon: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+    gladiolus: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+  };
   const hslRgb = (c) => {
     const h = c[0] / 360, s = c[1] / 100, l = c[2] / 100;
     const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
@@ -555,22 +586,199 @@
       `</filter>`;
   }
 
+
+  // ---------- version 2: more flowers, natural colours, chosen by the words ----------
+  // Codes of 15 characters are version 2: three characters chosen from the words
+  // (theme, featured flower, colour wish), then the 12-character fingerprint.
+  // Anything else is a version 1 link and keeps its original bouquet exactly.
+  const SHADES = {
+    white: [48, 40, 95], cream: [44, 60, 89], blush: [350, 70, 86], pink: [345, 65, 74], hotpink: [332, 72, 58],
+    red: [352, 74, 46], burgundy: [345, 60, 32], coral: [10, 80, 66], peach: [22, 85, 76], orange: [26, 90, 58],
+    yellow: [48, 92, 62], butter: [50, 80, 80], lilac: [275, 40, 78], lavender: [262, 45, 66], purple: [280, 45, 46],
+    blue: [218, 62, 64], sky: [205, 60, 76], green: [80, 40, 68], magenta: [318, 60, 50],
+  };
+  const K = (tier, r, name, meaning, cols, fn, extra) => Object.assign({ tier, r, name, meaning, cols: cols.split(' '), fn }, extra);
+  const KINDS = {
+    rose: K('hero', [66, 82], 'garden roses', 'love', 'red blush pink white peach coral burgundy yellow lilac cream', rose),
+    peony: K('hero', [72, 88], 'peonies', 'romance', 'blush pink hotpink white coral burgundy cream', peony),
+    dahlia: K('hero', [68, 84], 'dahlias', 'lasting grace', 'coral peach burgundy hotpink orange yellow white blush purple', dahlia),
+    sunflower: K('hero', [74, 88], 'sunflowers', 'adoration', 'yellow', sunflower, { fixed: true }),
+    lily: K('hero', [70, 84], 'lilies', 'devotion', 'white cream blush pink orange yellow hotpink', lily),
+    hydrangea: K('hero', [76, 92], 'hydrangeas', 'heartfelt thanks', 'blue sky lilac pink blush white green purple', peony),
+    protea: K('hero', [72, 86], 'king proteas', 'courage', 'pink blush cream coral', dahlia),
+    chrysanthemum: K('hero', [66, 82], 'chrysanthemums', 'joy', 'yellow butter white orange burgundy pink lilac green', dahlia),
+    ranunculus: K('second', [42, 54], 'ranunculus', 'radiant charm', 'coral peach blush white yellow orange hotpink burgundy butter', ranunculus),
+    anemone: K('second', [46, 58], 'anemones', 'anticipation', 'white blush red blue purple hotpink', anemone),
+    poppy: K('second', [48, 60], 'poppies', 'remembrance', 'red orange coral white blush yellow', poppy),
+    daisy: K('second', [38, 50], 'daisies', 'innocence', 'white cream butter', daisy),
+    cosmos: K('second', [42, 54], 'cosmos', 'harmony', 'hotpink pink white blush magenta burgundy', cosmos),
+    tulip: K('second', [34, 42], 'tulips', 'perfect love', 'red pink yellow white purple orange coral blush', tulip, { side: true }),
+    sprayrose: K('second', [40, 50], 'spray roses', 'gratitude', 'blush pink white peach red coral lilac', rose, { asset: 'rose' }),
+    gerbera: K('second', [44, 56], 'gerberas', 'cheerfulness', 'orange yellow hotpink red coral white pink', daisy),
+    carnation: K('second', [40, 52], 'carnations', 'admiration', 'pink red white blush coral hotpink purple', peony),
+    lisianthus: K('second', [40, 52], 'lisianthus', 'appreciation', 'lilac purple white blush green cream', anemone),
+    alstroemeria: K('second', [40, 52], 'alstroemeria', 'friendship', 'orange pink yellow coral lilac white red', lily),
+    zinnia: K('second', [40, 52], 'zinnias', 'thoughts of absent friends', 'hotpink orange red yellow coral magenta white', dahlia),
+    scabiosa: K('second', [38, 48], 'scabiosa', 'a gentle heart', 'lavender lilac white burgundy blush', anemone),
+    orchid: K('second', [44, 56], 'orchids', 'rare beauty', 'white magenta hotpink lilac purple blush', cosmos),
+    calla: K('second', [36, 44], 'calla lilies', 'magnificent beauty', 'white cream yellow burgundy purple orange blush', tulip, { side: true }),
+    lavender: K('spike', [26, 32], 'lavender', 'devotion', 'lavender purple lilac', null),
+    delphinium: K('spike', [26, 32], 'delphinium', 'an open heart', 'blue sky purple white blush', null),
+    stock: K('spike', [26, 32], 'stock', 'lasting beauty', 'white blush pink lilac purple cream', null),
+    snapdragon: K('spike', [26, 32], 'snapdragons', 'grace under pressure', 'pink yellow white coral orange burgundy hotpink', null),
+    gladiolus: K('spike', [26, 32], 'gladioli', 'strength of character', 'red coral pink white yellow orange purple', null),
+  };
+  const FILLER_MEANING = { "baby's breath": 'everlasting love', eucalyptus: 'protection', olive: 'peace', fern: 'sincerity', ruscus: 'welcome' };
+
+  // words -> theme: the theme with the most matches wins; on a tie, the earlier one
+  // (love comes late because "love you" is so often just a sign-off).
+  // The order is part of the link format: only ever append new themes.
+  const THEMES = [
+    { key: 'any' },
+    { key: 'sympathy', re: /\b(condolences?|sympathy|passed away|loss|grief|grieving|rest in peace|rip|in memory|memory of|heaven|funeral)\b|🕊/gi,
+      palettes: ['frost', 'midnight'], kinds: 'lily chrysanthemum calla orchid lisianthus delphinium rose stock', wish: 'white' },
+    { key: 'celebrate', re: /\b(birthday|bday|congrat\w*|celebrat\w*|party|cheers|hooray|yay|woo+|promotion|graduat\w*|you did it|proud)\b|🎉|🎂|🥳|🎈/gi,
+      palettes: ['citrus', 'sunset', 'meadow'], kinds: 'gerbera sunflower zinnia dahlia protea cosmos snapdragon ranunculus alstroemeria' },
+    { key: 'getwell', re: /\b(get well|feel better|recover\w*|hospital|surgery|heal\w*|rest up)\b/gi,
+      palettes: ['citrus', 'meadow'], kinds: 'sunflower gerbera daisy tulip alstroemeria chrysanthemum' },
+    { key: 'sorry', re: /\b(sorry|apologi[sz]e|apology|forgive|forgiven|my bad|regret)\b/gi,
+      palettes: ['frost', 'meadow'], kinds: 'tulip lisianthus hydrangea anemone delphinium scabiosa sprayrose' },
+    { key: 'thanks', re: /\b(thank|thanks|thankyou|thx|grateful|gratitude|appreciate[ds]?)\b|🙏/gi,
+      palettes: ['blush', 'orchard', 'meadow'], kinds: 'hydrangea sprayrose lisianthus alstroemeria carnation dahlia ranunculus stock' },
+    { key: 'baby', re: /\b(new baby|baby (girl|boy)|newborn|born|welcome to the world|little one|baby shower)\b|👶|🍼/gi,
+      palettes: ['frost', 'blush', 'meadow'], kinds: 'daisy scabiosa hydrangea carnation sprayrose stock lisianthus' },
+    { key: 'mother', re: /\b(mum|mom|mother|mama|mummy|mommy|mothers'? day|mother's day)\b/gi,
+      palettes: ['blush', 'orchard'], kinds: 'carnation peony ranunculus hydrangea sprayrose lily stock' },
+    { key: 'missyou', re: /\b(miss you|missing you|miss u|far away|apart|distance|until we meet|see you soon|come home|thinking of you)\b/gi,
+      palettes: ['meadow', 'frost', 'midnight'], kinds: 'zinnia anemone delphinium scabiosa lavender lisianthus cosmos' },
+    { key: 'friends', re: /\b(friends?|friendship|bestie|bff|buddy|pal|mate)\b/gi,
+      palettes: ['citrus', 'meadow', 'sunset'], kinds: 'alstroemeria sunflower zinnia gerbera chrysanthemum daisy sprayrose' },
+    { key: 'love', re: /\b(love|loved|lover|adore|darling|sweetheart|valentines?|kiss(es)?|xo+x*|forever|anniversary|marry|my heart|beautiful|gorgeous|babe)\b|❤|💕|💖|😍|😘|🥰|💘|💗/gi,
+      palettes: ['blush', 'jewel', 'sunset'], kinds: 'rose peony tulip ranunculus sprayrose orchid calla carnation' },
+    { key: 'night', re: /\b(night|moon|stars?|dream\w*|midnight|sleep)\b|🌙|✨/gi, palettes: ['midnight'] },
+  ];
+  // naming a flower (or its emoji) puts it in the bouquet (append-only: part of the link format)
+  const FEATURES = [
+    ['rose', /\broses?\b|🌹/i], ['sunflower', /\bsunflowers?\b|🌻/i], ['tulip', /\btulips?\b|🌷/i],
+    ['daisy', /\bdais(y|ies)\b|🌼/i], ['lily', /\blil(y|ies)\b/i], ['peony', /\bpeon(y|ies)\b/i],
+    ['hydrangea', /\bhydrangeas?\b/i], ['orchid', /\borchids?\b|🌺/i], ['lavender', /\blavender\b/i],
+    ['poppy', /\bpopp(y|ies)\b/i], ['carnation', /\bcarnations?\b/i], ['gerbera', /\bgerberas?\b/i],
+    ['dahlia', /\bdahlias?\b/i], ['chrysanthemum', /\b(chrysanthemums?|mums)\b/i], ['protea', /\bproteas?\b/i],
+    ['ranunculus', /\branunculus\b/i], ['anemone', /\banemones?\b/i], ['cosmos', /\bcosmos\b|🌸/i],
+    ['zinnia', /\bzinnias?\b/i], ['calla', /\bcallas?\b/i], ['snapdragon', /\bsnapdragons?\b/i],
+    ['gladiolus', /\bgladio(lus|li)\b/i], ['lisianthus', /\blisianthus\b/i], ['alstroemeria', /\balstroemerias?\b/i],
+    ['scabiosa', /\bscabiosa\b/i], ['delphinium', /\bdelphiniums?\b/i], ['breath', /\bbaby'?s[ -]breath\b|\bgypsophila\b/i],
+  ];
+  const WISHES = [
+    ['red', /\b(red|crimson|scarlet|ruby)\b/i], ['pink', /\b(pink|rosy)\b/i], ['orange', /\b(orange|coral|peach|apricot)\b/i],
+    ['yellow', /\b(yellow|gold|golden|sunshine|sunny)\b/i], ['white', /\b(white|ivory|snow)\b/i],
+    ['purple', /\b(purple|violet|lilac|plum)\b/i], ['blue', /\b(blue|navy|sky|ocean)\b/i], ['green', /\b(green|sage)\b/i],
+  ];
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+  // the three characters the words choose (prepended to the fingerprint)
+  function prefix(text) {
+    let theme = 0, best = 0;
+    THEMES.forEach((t, i) => {
+      const n = t.re ? (text.match(t.re) || []).length : 0;
+      if (n > best) (best = n), (theme = i);
+    });
+    let feature = 0, at = Infinity;
+    FEATURES.forEach(([, re], i) => {
+      const m = text.match(re);
+      if (m && m.index < at) (at = m.index), (feature = i + 1);
+    });
+    let wish = 0;
+    at = Infinity;
+    WISHES.forEach(([, re], i) => {
+      const m = text.match(re);
+      if (m && m.index < at) (at = m.index), (wish = i + 1);
+    });
+    return ALPHA[theme] + ALPHA[feature] + ALPHA[wish];
+  }
+
+  // nearest natural colour of a kind to a palette colour
+  const hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) / 180;
+  function snap(c, names) {
+    let best = null, bd = Infinity;
+    for (const nm of names) {
+      const s = SHADES[nm];
+      const d = hueGap(c[0], s[0]) * Math.min(c[1], s[1]) / 60 + Math.abs(c[2] - s[2]) / 70 + Math.abs(c[1] - s[1]) / 250;
+      if (d < bd) (bd = d), (best = s);
+    }
+    return best;
+  }
+
   // ---------- composition ----------
   const W = 800, H = 1000, TX = 400, TY = 775;
 
   function render(code, opts) {
     opts = opts || {};
+    // the image(s) for a rendered head, centred on 0,0
+    const tints = {};
+    const renderedHead = (key, r, c, salt) => {
+      const R = opts.rendered && RENDERED[key];
+      if (!R) return null;
+      const w = r * R.w, h = r * (R.h || R.w), v = xmur3(code + salt)() % R.v;
+      const at = `x="${n1(-w / 2)}" y="${n1(-h / 2)}" width="${n1(w)}" height="${n1(h)}"`;
+      let s = '';
+      if (R.tint) {
+        const ck = c.map(Math.round).join(',');
+        if (!tints[ck]) {
+          tints[ck] = uid + 't' + Object.keys(tints).length;
+          ctx.defs.push(tintFilter(tints[ck], c));
+        }
+        s += `<image href="${Bouquet.assetBase}${key}-${v}.webp" ${at} filter="url(#${tints[ck]})"/>`;
+      }
+      if (R.keep) s += `<image href="${Bouquet.assetBase}${key}-${v}-k.webp" ${at}/>`;
+      return { svg: s, side: !!R.side };
+    };
     const rng = makeRng('bouquet:' + code);
     const uid = 'b' + xmur3(code)().toString(36);
     const ctx = makeCtx(uid + 'g');
-    const pal = rng.pick(PALETTES);
-    const colors = rng.shuffle(pal.blooms).map((c) => adj(c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 3)));
-
-    const heroKeys = rng.shuffle(Object.keys(HEROES)).slice(0, rng.chance(0.55) ? 1 : 2);
-    const secondKeys = rng.shuffle(Object.keys(SECOND).filter((k) => !heroKeys.includes(k))).slice(0, rng.int(2, 3));
-    const spikeKind = rng.chance(0.7) ? rng.pick(['lavender', 'delphinium', 'stock']) : null;
-    const foliageKinds = rng.shuffle(['eucalyptus', 'ruscus', 'olive', 'fern']).slice(0, 2);
-    const filler = rng.pick(['breath', 'berries', 'both', 'breath', 'none']);
+    const v2 = code.length === 15;
+    let pal, colors, heroKeys, secondKeys, spikeKind, foliageKinds, filler, theme = THEMES[0];
+    if (!v2) {
+      pal = rng.pick(PALETTES);
+      colors = rng.shuffle(pal.blooms).map((c) => adj(c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 3)));
+      heroKeys = rng.shuffle(Object.keys(HEROES)).slice(0, rng.chance(0.55) ? 1 : 2);
+      secondKeys = rng.shuffle(Object.keys(SECOND).filter((k) => !heroKeys.includes(k))).slice(0, rng.int(2, 3));
+      spikeKind = rng.chance(0.7) ? rng.pick(['lavender', 'delphinium', 'stock']) : null;
+      foliageKinds = rng.shuffle(['eucalyptus', 'ruscus', 'olive', 'fern']).slice(0, 2);
+      filler = rng.pick(['breath', 'berries', 'both', 'breath', 'none']);
+    } else {
+      theme = THEMES[ALPHA.indexOf(code[0])] || THEMES[0];
+      const feature = (FEATURES[ALPHA.indexOf(code[1]) - 1] || [])[0];
+      const wishName = (WISHES[ALPHA.indexOf(code[2]) - 1] || [])[0] || theme.wish;
+      const wish = wishName && SHADES[wishName];
+      // palette: the theme's, leaning toward the colour wish
+      let pals = theme.palettes ? PALETTES.filter((p) => theme.palettes.includes(p.name)) : PALETTES;
+      if (wish) {
+        const score = (p) => Math.min(...p.blooms.map((b) => hueGap(b[0], wish[0]) + Math.abs(b[2] - wish[2]) / 120));
+        pals = pals.slice().sort((a, b) => score(a) - score(b)).slice(0, 2);
+      }
+      pal = rng.pick(pals);
+      colors = rng.shuffle(pal.blooms).map((c) => adj(c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 3)));
+      if (wish) colors[0] = wish;
+      // kinds: the theme's favourites are four times as likely
+      const liked = (theme.kinds || '').split(' ');
+      const draw = (tier, n, taken) => {
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const pool = Object.keys(KINDS).filter((k) => KINDS[k].tier === tier && !taken.includes(k) && !out.includes(k));
+          const weights = pool.map((k) => (liked.includes(k) ? 4 : 1));
+          let x = rng.f() * weights.reduce((a, b) => a + b, 0);
+          out.push(pool.find((k, j) => (x -= weights[j]) < 0) || pool[0]);
+        }
+        return out;
+      };
+      const ft = feature && KINDS[feature] && KINDS[feature].tier;
+      heroKeys = (ft === 'hero' ? [feature] : []).concat(draw('hero', ft === 'hero' ? (rng.chance(0.5) ? 0 : 1) : rng.chance(0.5) ? 1 : 2, [feature]));
+      secondKeys = (ft === 'second' ? [feature] : []).concat(draw('second', rng.int(3, 4) - (ft === 'second' ? 1 : 0), [feature]));
+      spikeKind = ft === 'spike' ? feature : rng.chance(0.75) ? draw('spike', 1, [])[0] : null;
+      foliageKinds = rng.shuffle(['eucalyptus', 'ruscus', 'olive', 'fern']).slice(0, 2);
+      filler = feature === 'breath' ? rng.pick(['breath', 'both']) : rng.pick(['breath', 'breath', 'both', 'both', 'berries', 'none']);
+    }
 
     const heads = [];
     const place = (r, thMax, lMin, lMaxFn) => {
@@ -590,29 +798,31 @@
 
     let colorIx = 0;
     const typeColor = {};
-    const colorFor = (key) => (typeColor[key] = typeColor[key] || colors[colorIx++ % colors.length]);
+    const colorFor = (key, t) => (typeColor[key] = typeColor[key] ||
+      (v2 && !t.fixed ? adj(snap(colors[colorIx++ % colors.length], t.cols), rng.jit(0, 4), rng.jit(0, 4), rng.jit(0, 3)) : colors[colorIx++ % colors.length]));
 
     // heroes near the heart of the bouquet
-    const heroCount = rng.int(3, 4);
+    const heroCount = v2 ? rng.int(3, 5) : rng.int(3, 4);
     for (let i = 0; i < heroCount; i++) {
-      const key = heroKeys[i % heroKeys.length], t = HEROES[key];
+      const key = heroKeys[i % heroKeys.length], t = (v2 ? KINDS : HEROES)[key];
       const r = rng.range(t.r[0], t.r[1]);
       const p = place(r, 30, 250, (th) => 400 - 40 * Math.abs(th / 30));
-      if (p) heads.push({ ...p, r, key, t, c: colorFor('h' + key) });
+      if (p) heads.push({ ...p, r, key, t, c: colorFor('h' + key, t) });
     }
     // supporting blooms fill the dome
-    const secCount = rng.int(8, 11);
+    const secCount = v2 ? rng.int(11, 15) : rng.int(8, 11);
     for (let i = 0; i < secCount; i++) {
-      const key = secondKeys[i % secondKeys.length], t = SECOND[key];
+      const key = secondKeys[i % secondKeys.length], t = (v2 ? KINDS : SECOND)[key];
       const r = rng.range(t.r[0], t.r[1]);
       const p = place(r, 52, 215, dome);
-      if (p) heads.push({ ...p, r, key, t, c: colorFor('s' + key) });
+      if (p) heads.push({ ...p, r, key, t, c: colorFor('s' + key, t) });
     }
     // spires reach past the outline
     const spikes = [];
     if (spikeKind) {
       const n = rng.int(3, 5);
-      const sc = spikeKind === 'lavender' ? [264, 46, 62] : spikeKind === 'delphinium' ? [226, 58, 62] : adj(pal.accent, 0, 0, 6);
+      const sc = v2 ? snap(rng.pick([pal.accent, ...colors]), KINDS[spikeKind].cols)
+        : spikeKind === 'lavender' ? [264, 46, 62] : spikeKind === 'delphinium' ? [226, 58, 62] : adj(pal.accent, 0, 0, 6);
       for (let i = 0; i < n; i++) {
         const th = rng.range(-50, 50);
         spikes.push({ th, l: dome(th) + rng.range(-10, 60), r: rng.range(26, 32), c: adj(sc, rng.jit(0, 6), 0, rng.jit(0, 4)) });
@@ -629,25 +839,24 @@
     };
 
     let back = '', stems = '', mid = '', front = '', shadows = '';
-    const tints = {};
 
     // foliage sprays behind everything
     const sprayCount = rng.int(7, 9);
     for (let i = 0; i < sprayCount; i++) {
       const th = -66 + (132 * (i + rng.range(0.2, 0.8))) / sprayCount;
       const L = Math.min(dome(th * 0.75) + rng.range(-20, 70), 350 / Math.max(0.2, Math.abs(Math.sin(th * DEG))));
-      back += `<g transform="translate(${TX},${TY}) rotate(${n1(th)})">${branch(ctx, rng, L, foliageKinds[i % foliageKinds.length], pal.greens)}</g>`;
+      back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${branch(ctx, rng, L, foliageKinds[i % foliageKinds.length], pal.greens)}</g></g>`;
     }
     // filler
     if (filler === 'breath' || filler === 'both')
       for (let i = 0, n = rng.int(4, 6); i < n; i++) {
         const th = rng.range(-56, 56);
-        back += `<g transform="translate(${TX},${TY}) rotate(${n1(th)})">${babysBreath(ctx, rng, dome(th * 0.8) + rng.range(0, 60))}</g>`;
+        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${babysBreath(ctx, rng, dome(th * 0.8) + rng.range(0, 60))}</g></g>`;
       }
     if (filler === 'berries' || filler === 'both')
       for (let i = 0, n = rng.int(3, 5); i < n; i++) {
         const th = rng.range(-54, 54);
-        back += `<g transform="translate(${TX},${TY}) rotate(${n1(th)})">${berries(ctx, rng, dome(th * 0.8) + rng.range(-30, 40), pal.berry)}</g>`;
+        back += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${berries(ctx, rng, dome(th * 0.8) + rng.range(-30, 40), pal.berry)}</g></g>`;
       }
 
     // stems
@@ -666,8 +875,13 @@
         lavender: { count: 16, size: 0.42, spread: 0.7, floret: 'bell', stem: adj(stemGreen, 0, 0, 6) },
         delphinium: { count: 13, size: 0.62, spread: 0.8, floret: 'open', eye: [50, 40, 94], stem: adj(stemGreen, 0, 0, 6) },
         stock: { count: 12, size: 0.66, spread: 0.75, floret: 'open', eye: [48, 80, 70], stem: adj(stemGreen, 0, 0, 6) },
+        snapdragon: { count: 14, size: 0.6, spread: 0.7, floret: 'bell', stem: adj(stemGreen, 0, 0, 6) },
+        gladiolus: { count: 9, size: 0.8, spread: 0.8, floret: 'open', eye: [50, 40, 94], stem: adj(stemGreen, 0, 0, 6) },
       }[spikeKind];
-      mid += `<g transform="translate(${n1(s.x)},${n1(s.y)}) rotate(${n1(s.ang)})">${spike(ctx, rng, s.r, s.c, o)}</g>`;
+      const drawn = spike(ctx, rng, s.r, s.c, o); // always drawn: keeps the random sequence stable
+      const img = renderedHead(spikeKind, s.r, s.c, 's' + s.x + s.y);
+      mid += `<g class="bloom" data-x="${n1(s.x)}" data-y="${n1(s.y)}" data-r="${n1(s.r * 1.6)}">` +
+        `<g transform="translate(${n1(s.x)},${n1(s.y)}) rotate(${n1(s.ang)})">${img ? img.svg : drawn}</g></g>`;
     }
 
     // collar of leaves hugging the base of the dome
@@ -675,7 +889,7 @@
     for (let i = 0; i < collar; i++) {
       const th = -72 + (144 * (i + rng.range(0.25, 0.75))) / collar;
       const len = rng.range(210, 270) * (1 - 0.15 * Math.abs(th) / 72);
-      mid += `<g transform="translate(${TX},${n1(TY - 10)}) rotate(${n1(th)})">${bigLeaf(ctx, rng, len, adj(rng.pick(pal.greens), rng.jit(0, 8), 0, rng.jit(0, 4)))}</g>`;
+      mid += `<g class="sway"><g transform="translate(${TX},${n1(TY - 10)}) rotate(${n1(th)})">${bigLeaf(ctx, rng, len, adj(rng.pick(pal.greens), rng.jit(0, 8), 0, rng.jit(0, 4)))}</g></g>`;
     }
 
     // blooms: farther (higher) first, heroes drawn over their neighbours
@@ -685,34 +899,34 @@
       const c = h.t.fixed ? h.c : adj(h.c, rng.jit(0, 5), rng.jit(0, 4), rng.jit(0, 4));
       const tilt = clamp(Math.hypot(h.x - TX, h.y - (TY - 330)) / 330, 0, 1);
       const squash = h.t.side ? 1 : 1 - tilt * 0.2;
+      front += `<g class="bloom" data-x="${n1(h.x)}" data-y="${n1(h.y)}" data-r="${n1(h.r)}">`;
       front += `<ellipse cx="${n1(h.x + 5)}" cy="${n1(h.y + 12)}" rx="${n1(h.r * 0.96)}" ry="${n1(h.r * 0.92)}" fill="${sh}" filter="url(#${uid}soft)"/>`;
       const spin = h.t.side ? 0 : rng.range(0, 360);
       // always draw the SVG head: it keeps the random sequence (and so the
       // rest of the bouquet) identical whether or not renders are used
       const drawn = h.t.fn(ctx, rng, h.r, c);
-      const R = opts.rendered && RENDERED[h.key];
-      if (R) {
-        const key = c.map(Math.round).join(',');
-        if (!tints[key]) {
-          tints[key] = uid + 't' + Object.keys(tints).length;
-          ctx.defs.push(tintFilter(tints[key], c));
-        }
-        const sz = h.r * R.size, v = xmur3(code + h.x + h.y)() % R.variants;
-        // lighting is baked into the render, so keep it nearly upright
-        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang * 0.4)}) scale(1,${n1(squash)})">` +
-          `<image href="${Bouquet.assetBase}${h.key}-${v}.webp" x="${n1(-sz / 2)}" y="${n1(-sz / 2)}" width="${n1(sz)}" height="${n1(sz)}" filter="url(#${tints[key]})"/></g>`;
+      const img = renderedHead(h.t.asset || h.key, h.r, c, 'h' + h.x + h.y);
+      if (img) {
+        // lighting is baked into the render, so top views stay nearly upright
+        front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(img.side ? h.ang : h.ang * 0.4)}) scale(1,${n1(squash)})">${img.svg}</g>`;
       } else {
         front += `<g transform="translate(${n1(h.x)},${n1(h.y)}) rotate(${n1(h.ang)}) scale(1,${n1(squash)})">` +
           (h.t.side ? drawn : `<g transform="rotate(${n1(spin)})">${drawn}</g>`) + `</g>`;
       }
+      front += '</g>';
     }
 
-    const ribbon = `<g transform="translate(${TX},${TY})">${bow(ctx, rng, adj(pal.ribbon, rng.jit(0, 8), 0, 0))}</g>`;
+    const ribbon = `<g class="ribbon" transform="translate(${TX},${TY})">${bow(ctx, rng, adj(pal.ribbon, rng.jit(0, 8), 0, 0))}</g>`;
 
-    const names = heroKeys.map((k) => HEROES[k].name).concat(secondKeys.map((k) => SECOND[k].name));
-    if (spikeKind) names.push(spikeKind);
+    const names = v2 ? heroKeys.concat(secondKeys).map((k) => KINDS[k].name)
+      : heroKeys.map((k) => HEROES[k].name).concat(secondKeys.map((k) => SECOND[k].name));
+    if (spikeKind) names.push(v2 ? KINDS[spikeKind].name : spikeKind);
     names.push(foliageKinds[0]);
     if (filler === 'breath' || filler === 'both') names.push("baby's breath");
+    // what each flower says, in the old language of flowers
+    const meanings = (v2 ? heroKeys.concat(secondKeys, spikeKind ? [spikeKind] : []) : [])
+      .map((k) => [KINDS[k].name, KINDS[k].meaning])
+      .concat(names.filter((n) => FILLER_MEANING[n] && v2).map((n) => [n, FILLER_MEANING[n]]));
 
     const seed = rng.int(1, 999);
     const glow = pal.dark ? 'rgba(120,150,210,.16)' : 'rgba(255,255,255,.7)';
@@ -732,9 +946,9 @@
       `<rect width="${W}" height="${H}" filter="url(#${uid}grain)" opacity="${pal.dark ? 0.35 : 0.5}" style="mix-blend-mode:${pal.dark ? 'overlay' : 'multiply'}" pointer-events="none" mask="url(#${uid}m)"/>` +
       `</svg>`;
 
-    return { svg, bg: pal.bg, dark: !!pal.dark, names, palette: pal.name };
+    return { svg, bg: pal.bg, dark: !!pal.dark, names, meanings, theme: theme.key, palette: pal.name, uid };
   }
 
-  const Bouquet = { render, assetBase: '/assets/' };
+  const Bouquet = { render, prefix, assetBase: '/assets/' };
   global.Bouquet = Bouquet;
 })(typeof window !== 'undefined' ? window : globalThis);
