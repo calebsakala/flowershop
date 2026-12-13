@@ -209,14 +209,9 @@
     $('compose').hidden = false;
     const msg = $('msg');
     let timer, latest = 0, current = null;
-    const privacy = () => {
-      $('privacy').textContent = $('withwords').checked
-        ? 'They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.'
-        : "They'll see only the flowers. The link holds only a fingerprint of your words, not the words themselves.";
-    };
     const setLink = () => {
       if (!current) return;
-      $('link').textContent = location.origin + '/' + current.code + ($('withwords').checked ? '#' + packWords(current.text) : '');
+      $('link').textContent = location.origin + '/' + current.code + '#' + packWords(current.text); // the words always go along
       $('copy').textContent = 'Copy link';
     };
     const update = async () => {
@@ -237,11 +232,6 @@
       setLink();
       $('linkrow').hidden = false;
     };
-    privacy();
-    $('withwords').addEventListener('change', () => {
-      privacy();
-      setLink();
-    });
     msg.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(update, 350);

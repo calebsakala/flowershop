@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flowershop — say it with flowers</title>
 <meta name="description" content="Write a message. It becomes a one-of-a-kind bouquet you can send as a link.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
   :root { --bg: #f7efe6; --ink: #3a2f2a; --soft: rgba(58,47,42,.6); --line: rgba(58,47,42,.18); }
   * { box-sizing: border-box; }
@@ -65,8 +68,6 @@
   .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .bouquet svg { overflow: visible; }
   .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
-  .withwords { display: flex; gap: .5rem; align-items: center; margin: .9rem .2rem 0; color: var(--soft); font-size: .92rem; cursor: pointer; }
-  .withwords input { accent-color: var(--ink); width: 1rem; height: 1rem; margin: 0; }
 
   /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
   #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: auto; }
@@ -105,8 +106,7 @@
         <button id="copy" type="button">Copy link</button>
       </div>
       <p class="chosen" id="chosen" hidden></p>
-      <label class="withwords"><input type="checkbox" id="withwords" checked> Tuck my words into the bouquet</label>
-      <p class="note" id="privacy"></p>
+      <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.</p>
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will grow here as you type.</div></div>
   </main>
