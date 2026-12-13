@@ -1052,7 +1052,6 @@ def protea(rnd, o):
     """King protea: ranks of pointed bracts cupped around a silky, peaked dome."""
     P = Parts()
     phi0 = rnd.uniform(0, TAU)
-    R, H, z0 = 0.5, 0.58, -0.14
     # bracts: long ones standing close around the dome, shorter and broader
     # ones lower down the cup, like the scales of an artichoke
     ranks = ((16, 1.0, 0.19, 36 + 12 * o, 0.5, 0.0), (16, 0.9, 0.2, 44 + 12 * o, 0.52, -0.08),
@@ -1069,21 +1068,26 @@ def protea(rnd, o):
                   r0=r0, lift=lift, phi=phi0 + (i + 0.5 * (q % 2)) * TAU / n + rnd.uniform(-0.07, 0.07), nu=8, nv=14,
                   # pale and silvery at the base and along the edges, colour deepening to the tip
                   shade=lambda u, v, s: min(1.0, (0.98 - 0.34 * v ** 1.3) + 0.12 * abs(u) ** 3))
-    # the dome: a mass of fine silky styles, all leaning in to the peak
-    silk, silk2, deep = hsl(44, 30, 93), hsl(36, 34, 84), hsl(340, 30, 66)
-    dome(P.k(hsl(42, 26, 86)), R, H, z0=z0, rings=10, segs=32)
-    apex = Vector((0, 0, z0 + H + 0.1))
-    N = 1000
+    # the dome: a soft mound of silky styles, all combed in toward the peak.
+    # They take the flower's colour at its palest, deepening at the very top.
+    R, H, z0 = 0.5, 0.44, -0.14
+    mound = lambda rr: z0 + H * (1 - (rr / R) ** 2.6) ** 0.8     # round-shouldered, not a cone
+    cream = hsl(42, 30, 88)
+    lathe(P.k(cream), [(R * q / 12, mound(R * q / 12)) for q in range(1, 13)] + [(R * 1.02, z0 - 0.1)], k=1.0)
+    apex = Vector((0, 0, z0 + H + 0.03))
+    N = 760
     for i in range(1, N):
         rr = math.sqrt(i / N) * R * 0.99
         a = i * GOLDEN
-        p0 = Vector((rr * math.cos(a), rr * math.sin(a), dome_z(R, H, z0, rr)))
-        nrm = Vector((p0.x, p0.y, 0.25 + 0.5 * (1 - rr / R))).normalized()
+        p0 = Vector((rr * math.cos(a), rr * math.sin(a), mound(rr)))
+        nrm = Vector((p0.x, p0.y, 0.2 + 0.6 * (1 - rr / R))).normalized()
         to = (apex - p0).normalized()
-        Lh = rnd.uniform(0.2, 0.3)
-        pts = [p0 + nrm * 0.035 * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
-        c = deep if rr < R * 0.2 else (silk, silk2)[i % 3 == 0]
-        tube(P.k(c), pts, 0.009, 0.004, 4)
+        Lh = rnd.uniform(0.16, 0.26)
+        lift = rnd.uniform(0.03, 0.07)   # each stands a little proud of the next: the fuzz
+        pts = [p0 + nrm * lift * q ** 0.5 + to * Lh * q for q in (0.0, 0.35, 0.7, 1.0)]
+        vs = tube(P.tint, pts, 0.013, 0.006, 4)
+        k = rnd.uniform(0.5, 0.62) if rr < R * 0.22 else rnd.uniform(0.86, 1.0)
+        paint(P.tint, {f for v in vs for f in v.link_faces}, k)
     return P, {'base': None}
 
 
