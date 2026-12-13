@@ -1454,7 +1454,10 @@ def main(names):
                 entry['lean'] = leans
             manifest[name] = entry
     if not PREVIEW:
-        json.dump(manifest, open(man_path, 'w'), indent=1, sort_keys=True)
+        # re-read first: another render may have updated other flowers meanwhile
+        latest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+        latest.update({k: manifest[k] for k in (names or FLOWERS)})
+        json.dump(latest, open(man_path, 'w'), indent=1, sort_keys=True)
 
 
 if __name__ == '__main__':
