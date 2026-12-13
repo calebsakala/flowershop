@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowershop — say it with flowers</title>
+<meta name="description" content="Write a message. It becomes a one-of-a-kind bouquet you can send as a link.">
+<style>
+  :root { --bg: #f7efe6; --ink: #3a2f2a; --soft: rgba(58,47,42,.6); --line: rgba(58,47,42,.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    transition: background .6s ease, color .6s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.dark { --ink: #f3ece0; --soft: rgba(243,236,224,.65); --line: rgba(243,236,224,.25); }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+
+  .bouquet svg { display: block; width: 100%; height: 100%; }
+  .bouquet { animation: bloom 1.1s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 78%; }
+  @keyframes bloom { from { opacity: 0; transform: scale(.94) translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .bouquet { animation: none; } }
+
+  /* compose */
+  #compose { min-height: 100vh; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 2rem; max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  #compose .words { max-width: 440px; justify-self: end; width: 100%; }
+  h1 { font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 .4rem; letter-spacing: -.01em; }
+  .lede { color: var(--soft); font-size: 1.08rem; line-height: 1.5; margin: 0 0 1.6rem; }
+  textarea {
+    width: 100%; min-height: 150px; resize: vertical; padding: 1rem 1.1rem;
+    font: inherit; font-size: 1.1rem; line-height: 1.5; color: inherit;
+    background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 14px; outline: none;
+  }
+  body.dark textarea, body.dark .link { background: rgba(255,255,255,.08); }
+  textarea:focus { border-color: var(--soft); }
+  .link { display: flex; gap: .5rem; margin-top: 1rem; background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .35rem .35rem 1.1rem; align-items: center; }
+  .link output { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: .86rem; }
+  button { font: inherit; font-size: .95rem; cursor: pointer; border: 0; border-radius: 999px; padding: .6rem 1.2rem; background: var(--ink); color: var(--bg); transition: background .6s ease, color .6s ease, opacity .2s; }
+  button:hover { opacity: .85; }
+  .note { color: var(--soft); font-size: .88rem; line-height: 1.5; margin: 1rem .2rem 0; }
+  #compose .bouquet { width: 100%; max-height: 92vh; aspect-ratio: 4 / 5; justify-self: start; }
+  .placeholder { display: grid; place-items: center; height: 100%; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; }
+  @media (max-width: 780px) {
+    #compose { grid-template-columns: 1fr; gap: .5rem; padding: 1.4rem; }
+    #compose .words { justify-self: center; }
+    #compose .bouquet { justify-self: center; max-width: 480px; }
+  }
+
+  /* view */
+  #view { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
+  #view .bouquet { flex: 1; width: 100%; min-height: 0; height: calc(100dvh - 6.5rem); }
+  #view footer { padding: 0 1.2rem 1.4rem; text-align: center; }
+  #view .names { font-style: italic; font-size: 1.05rem; margin: 0 0 .35rem; }
+  #view .make { color: var(--soft); font-size: .9rem; }
+</style>
+</head>
+<body>
+  <main id="compose" hidden>
+    <div class="words">
+      <h1>Say it with flowers.</h1>
+      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
+      <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
+      <div class="link" id="linkrow" hidden>
+        <output id="link"></output>
+        <button id="copy" type="button">Copy link</button>
+      </div>
+      <p class="note">They'll see only the flowers. Your words never leave this page — the link holds a fingerprint of them, not the message itself.</p>
+    </div>
+    <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will grow here as you type.</div></div>
+  </main>
+
+  <main id="view" hidden>
+    <div class="bouquet" id="stage"></div>
+    <footer>
+      <p class="names" id="names"></p>
+      <a class="make" href="/">Someone turned their words into these flowers. Send your own →</a>
+    </footer>
+  </main>
+
+<script src="/flowers.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
