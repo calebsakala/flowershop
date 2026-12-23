@@ -535,7 +535,7 @@
   //      face direction LEAN_DIRS[d] (degrees clockwise from straight up)
   const RENDERED = {
     rose: { v: 6, w: 2.2, tint: 1, t: 2 },
-    peony: { v: 6, w: 2.2, tint: 1, keep: 1, t: 2 },
+    peony: { v: 6, w: 2.2, tint: 1, t: 2 },
     dahlia: { v: 6, w: 2.2, tint: 1, t: 2 },
     sunflower: { v: 6, w: 2.2, keep: 1, t: 2 },
     lily: { v: 6, w: 2.3, tint: 1, keep: 1, t: 2 },
@@ -578,22 +578,34 @@
   // picture is found between the three by a quadratic through them, so shade,
   // glow and bounce light are those of a flower really of that colour. The
   // first step undoes the curves the files are packed with (PACK), the last
-  // is the same print curve as develop().
+  // is a print curve like develop()'s, lifted further: petals are lighter than
+  // the centres and stems that develop() grades.
   const PIGMENTS = [0.92, 0.4, 0.04], PACK = [1, 1.5, 2.5];
   const LIGHT = [1.3, 1.2, 1.08]; // exposure, a little warm: afternoon window light (as in develop())
-  const PRINT = Array.from({ length: 17 }, (_, i) => Math.round(1000 * (1 - Math.pow(1 - i / 16, 1.4))) / 1000).join(' ');
+  const VIVID = 1.22; // petals glow: how far to push each colour from its grey
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  const encoded = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  const PRINT = (boost) => Array.from({ length: 17 }, (_, i) =>
+    Math.round(1000 * (1 - Math.pow(1 - encoded(linear(i / 16) / boost), 1.85))) / 1000).join(' ');
   function tintFilter(id, c) {
     const [p, q, r] = PIGMENTS;
-    const rows = hslRgb(c).map((v, ch) => {
-      const a = Math.min(0.95, v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    // the print curve turns strong yellows towards lemon: start them warmer
+    if (c[1] > 70 && c[0] > 40 && c[0] < 65) c = [c[0] - 6, c[1], c[2]];
+    const rgb = hslRgb(c).map((v) => Math.min(0.95, linear(v)));
+    // browsers round to 8 bits between the steps, which leaves blotches in very
+    // dark colours (navy or black paper): carry those brighter, and let PRINT undo it
+    const most = Math.max(...rgb), boost = most < 0.12 ? Math.min(6, 0.4 / most) : 1, lift = boost > 1 ? 5 : 1;
+    const rows = rgb.map((a, ch) => {
       return [((a - q) * (a - r)) / ((p - q) * (p - r)), ((a - p) * (a - r)) / ((q - p) * (q - r)), ((a - p) * (a - q)) / ((r - p) * (r - q))]
-        .map((w) => (w * LIGHT[ch]).toFixed(4)).join(' ') + ' 0 0';
+        .map((w) => w * LIGHT[ch]);
     });
+    const grey = [0, 1, 2].map((i) => 0.2126 * rows[0][i] + 0.7152 * rows[1][i] + 0.0722 * rows[2][i]);
+    const matrix = rows.map((row) => row.map((w, i) => ((grey[i] + VIVID * (w - grey[i])) * boost / (i === 2 ? lift : 1)).toFixed(4)).join(' ') + ' 0 0').join('  ');
     const fn = (tag, attrs) => `<feFunc${tag} ${attrs}/>`;
     return `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="linearRGB">` +
-      `<feComponentTransfer>${fn('G', `type="gamma" exponent="${PACK[1]}"`)}${fn('B', `type="gamma" exponent="${PACK[2]}"`)}</feComponentTransfer>` +
-      `<feColorMatrix values="${rows.join('  ')}  0 0 0 1 0"/>` +
-      `<feComponentTransfer color-interpolation-filters="sRGB">${['R', 'G', 'B'].map((t) => fn(t, `type="table" tableValues="${PRINT}"`)).join('')}</feComponentTransfer>` +
+      `<feComponentTransfer>${fn('G', `type="gamma" exponent="${PACK[1]}"`)}${fn('B', `type="gamma" exponent="${PACK[2]}" amplitude="${lift}"`)}</feComponentTransfer>` +
+      `<feColorMatrix values="${matrix}  0 0 0 1 0"/>` +
+      `<feComponentTransfer color-interpolation-filters="sRGB">${['R', 'G', 'B'].map((t) => fn(t, `type="table" tableValues="${PRINT(boost)}"`)).join('')}</feComponentTransfer>` +
       `</filter>`;
   }
 
@@ -1049,7 +1061,7 @@
       wrapBack = `<g class="wrap">${img(`wrap-back-${v}`, full, outer)}${img(`wrap-inner-${v}`, full, inner)}</g>`;
       wrapFront = `<g class="wrap">${img(`wrap-stems-${v}`, full)}${img(`wrap-front-${v}`, full, outer)}</g>`;
       // the bow's box is kept so the note can unfold from it
-      ribbon = `<g class="ribbon">${img(`wrap-ribbon-${v}`, full, adj(ribbonColor, 0, 8, -13))}<rect class="bowbox" x="290" y="718" width="220" height="95" fill="none"/></g>`;
+      ribbon = `<g class="ribbon">${img(`wrap-ribbon-${v}`, full, adj(ribbonColor, 0, 8, -32))}<rect class="bowbox" x="290" y="718" width="220" height="95" fill="none"/></g>`;
     }
 
     const names = v2 ? heroKeys.concat(secondKeys).map((k) => KINDS[k].name)
@@ -1068,7 +1080,7 @@
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A bouquet of ${names.join(', ')}">` +
       `<defs>${ctx.defs.join('')}` +
       `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
-      (opts.rendered ? [1, 0.96, 0.9, 0.82].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
+      (opts.rendered ? [1, 0.97, 0.93, 0.87].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
         // the light a head keeps from its neighbours: a broad soft shade, its
         // shadow, and the dark crease where it rests on them. Shade among
         // flowers is warm, never black: light has bounced off petals and leaves.

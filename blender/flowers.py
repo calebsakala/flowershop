@@ -520,8 +520,8 @@ def mat_keep(rgb, petals=False):
 
 def develop(im):
     """Print the picture: lift the middle tones and ease the highlights off, as
-    film does, in slightly warm light. Tinted layers get the same from the page
-    (LIGHT and PRINT in flowers.js)."""
+    film does, in slightly warm light. Tinted layers are graded by the page
+    instead (LIGHT, VIVID and PRINT in flowers.js)."""
     lut = []
     for gain in (1.3, 1.2, 1.08):  # in linear light, so ** 1/2.4 of it here
         lut += [round(255 * (1 - (1 - min(1.0, x / 255 * gain ** (1 / 2.4))) ** 1.4)) for x in range(256)]
