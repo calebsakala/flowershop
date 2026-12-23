@@ -96,13 +96,11 @@ def sheet(bm, rnd, a0, a1, top, bottom=-1.75, rw=0.34, flare=0.62, below=0.1,
                 loop[col] = (m, m, m, 1)
 
 
-def strip(bm, pts, widths, normal_fn, col=0.6, nw=8, arch=0.07, pleat=None):
+def strip(bm, pts, widths, normal_fn, col=1.0, nw=8, arch=0.07, pleat=None):
     """A ribbon: a strip along pts, `widths` across, facing normal_fn(k).
 
     It arches slightly across its width, as satin does, and gathers into
-    pleats where pleat(t) (0..1 along the strip) says it is pinched. The base
-    shade is a mid grey, so that after tinting the cloth is the ribbon's deep
-    colour and only the sheen reaches the pale end of the gradient.
+    pleats where pleat(t) (0..1 along the strip) says it is pinched.
     """
     rows = []
     n = len(pts)
@@ -182,7 +180,7 @@ def ribbon(bm, rnd, rw):
             v.co.z += 0.2 * (1 - abs(q / (len(rows[-1]) - 1) * 2 - 1))
     # the knot
     vs = F.sphere(bm, knot + Vector((0, -0.04, 0.03)), 0.15, (1.1, 0.7, 1.25), 16, 10)
-    F.paint(bm, {f for v in vs for f in v.link_faces}, 0.56)
+    F.paint(bm, {f for v in vs for f in v.link_faces}, 1.0)
 
 
 def paper(ob, tissue):
@@ -368,12 +366,14 @@ def wrap_variant(rnd, n):
         for other, obs in objs.items():
             for ob, _ in obs:
                 ob.visible_camera = other == name
+        F.light_mode([o for obs in objs.values() for o in obs], tint=name != 'stems')
         path = os.path.join(OUT, f'.wrap-{name}-{n}.png')
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
         from PIL import Image
         im = Image.open(path).convert('RGBA')
-        im.save(os.path.join(OUT, f'wrap-{name}-{n}.webp'), quality=84, method=6)
+        im = F.develop(im) if name == 'stems' else F.pack(im)
+        im.save(os.path.join(OUT, f'wrap-{name}-{n}.webp'), quality=88, method=6)
         os.remove(path)
         print(f'wrote wrap-{name}-{n}', flush=True)
 
@@ -401,7 +401,7 @@ def leaf_at(bm, rnd, pos, side, up, L, W, shape, tilt, cup=0.5, shade=None, droo
 
 
 def leaf_shade(base=0.55):
-    return lambda u, v, s: base + (1 - base) * (1 - abs(u) * 0.35) * (0.7 + 0.3 * v)
+    return lambda u, v, s: base + (1 - base) * (1 - abs(u) * 0.35) * (0.7 + 0.3 * v) + 0.12 * math.exp(-(u / 0.1) ** 2) * (1 - v)
 
 
 def sprig_eucalyptus(rnd):
@@ -482,19 +482,31 @@ def sprig_breath(rnd):
     """Baby's breath: wiry branching stems ending in clouds of tiny white florets."""
     P = F.Parts()
     stem = F.hsl(100, 25, 45)
-    white = F.hsl(50, 25, 97)
+    white = F.hsl(52, 30, 95)
 
     def branch(p, d, L, depth):
         pts = F.curve(p, d, L, 0.05, 5)
         F.tube(P.k(stem), pts, 0.012 + 0.008 * depth, 0.01, 4)
         if depth == 0:
-            for _ in range(rnd.randint(12, 18)):
+            for _ in range(rnd.randint(7, 11)):
                 c = pts[-1] + Vector((rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.05), rnd.uniform(-0.1, 0.16)))
-                vs = F.sphere(P.k(white), c, rnd.uniform(0.05, 0.07), (1, 1, 0.8), 8, 5)
-                F.paint(P.k(white), {f for v in vs for f in v.link_faces}, 1.0)
+                F.tube(P.k(stem), [pts[-1] - d * 0.12, c], 0.006, 0.004, 4)
+                size = rnd.uniform(0.055, 0.085)
+                vs = []
+                if rnd.random() < 0.18:   # still in bud
+                    vs += F.sphere(P.k(white), Vector((0, 0, 0)), size * 0.45, (1, 1, 1.2), 8, 6)
+                else:
+                    for ring_, (m, big, tl) in enumerate(((5, 1.0, 74), (5, 0.8, 48), (4, 0.55, 22))):
+                        for q in range(m):
+                            vs += F.petal(P.k(white), rnd, size * big, size * big * 0.42, shape='obovate',
+                                          tilt=rad(tl + rnd.uniform(-10, 10)), bend=rad(20), cup=0.5, ruffle=0.08,
+                                          r0=0.004, phi=(q + 0.5 * ring_) * TAU / m, nu=4, nv=4,
+                                          shade=lambda u, v, s: 0.8 + 0.2 * v)
+                face = (c - pts[-1] + Vector((rnd.uniform(-0.1, 0.1), -0.22, 0.08))).normalized()
+                F.orient(vs, c, face, rnd.uniform(0, TAU))
             return
         for _ in range(rnd.randint(2, 3)):
-            nd = (d + Vector((rnd.uniform(-0.8, 0.8), rnd.uniform(-0.3, 0.3), 0.6))).normalized()
+            nd = (d + Vector((rnd.uniform(-1.05, 1.05), rnd.uniform(-0.4, 0.4), 0.55))).normalized()
             branch(pts[-1], nd, L * rnd.uniform(0.55, 0.75), depth - 1)
     branch(Vector((0, 0, 0)), Vector((0, 0, 1)), 1.9, 4)
     return P
@@ -542,7 +554,7 @@ def fit_sprig(P):
 
 
 def render_sprig(kind, n, P):
-    res = (150, 270) if PREVIEW else (300, 540)
+    res = (150, 270) if PREVIEW else (400, 720)
     samples = int(os.environ.get('SAMPLES', 16 if PREVIEW else 48))
     F.setup_scene(*res, samples)
     sc = bpy.context.scene
@@ -556,33 +568,7 @@ def render_sprig(kind, n, P):
     sc.collection.objects.link(cam)
     sc.camera = cam
     F.light_rig(Matrix.Rotation(rad(90), 3, 'X'))
-    # reuse the flower renderer's two-layer split (tinted / own colour)
-    path = os.path.join(OUT, f'.sprig-{kind}-{n}.png')
-    sc.render.filepath = path
-    bpy.ops.render.render(write_still=True)
-    has_tint = any(t for _, t in obs)
-    from PIL import Image, ImageChops
-    im = Image.open(path).convert('RGBA')
-    if has_tint:
-        white, black = F.mat_flat(1.0), F.mat_flat(0.0)
-        for ob, t in obs:
-            ob.data.materials[0] = white if t else black
-        sc.cycles.samples, sc.cycles.use_denoising = 16, False
-        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
-        mpath = path.replace('.png', '-m.png')
-        sc.render.filepath = mpath
-        bpy.ops.render.render(write_still=True)
-        m = Image.open(mpath).convert('RGBA').getchannel('R')
-        a = im.getchannel('A')
-        t_im, k_im = im.copy(), im.copy()
-        t_im.putalpha(ImageChops.multiply(a, m))
-        k_im.putalpha(ImageChops.multiply(a, ImageChops.invert(m)))
-        t_im.save(os.path.join(OUT, f'sprig-{kind}-{n}.webp'), quality=86, method=6)
-        k_im.save(os.path.join(OUT, f'sprig-{kind}-{n}-k.webp'), quality=86, method=6)
-        os.remove(mpath)
-    else:
-        im.save(os.path.join(OUT, f'sprig-{kind}-{n}-k.webp'), quality=86, method=6)
-    os.remove(path)
+    F.shoot(f'sprig-{kind}', n, obs)
     print(f'wrote sprig-{kind}-{n}', flush=True)
 
 

@@ -22,9 +22,9 @@ It is a static site with no build step. Any host works as long as unknown paths 
 
 There are 27 kinds: roses, peonies, dahlias, sunflowers, lilies, hydrangeas, king proteas, chrysanthemums, ranunculus, anemones, poppies, daisies, cosmos, tulips, spray roses, gerberas, carnations, lisianthus, alstroemeria, zinnias, scabiosa, orchids, calla lilies, lavender, delphinium, stock, snapdragons and gladioli. Each has its natural colour range and its meaning in the language of flowers. The meanings are shown on the note.
 
-Every flower is generated from code in Blender (no hand modelling). Petals render in neutral grey (`<flower>-<n>.webp`) and are recoloured to the bouquet's palette with an SVG gradient-map filter. Parts with their own colour, such as centres, stamens and stems, go in a separate layer (`<flower>-<n>-k.webp`). Add `?flat` to the URL for the original hand-drawn SVG flowers.
+Every flower is generated from code in Blender (no hand modelling). Petals (`<flower>-<n>.webp`) render without a colour of their own: the red, green and blue channels hold the same petal in a pale, a middling and a strong pigment, light shining through and bouncing between the petals included. An SVG filter in `flowers.js` (`tintFilter`) works out from those three what the petal looks like in any colour of the palette, so a red rose gets the deep heart a red rose has and a cream one stays luminous. `PIGMENTS` and `PACK` must be the same in `blender/flowers.py` and `flowers.js`. Parts with their own colour, such as centres, stamens and stems, go in a separate layer (`<flower>-<n>-k.webp`). Add `?flat` to the URL for the original hand-drawn SVG flowers.
 
-Flowers seen from above also have three-quarter views (`<flower>-t<d>-<n>.webp`): the same flower tipped over to face one of five directions, under the same light. `flowers.js` gives these to the heads around the edge of the bouquet, so they turn outward as they do in a real bunch. Which view a head gets depends only on where it sits, so links keep their bouquets.
+Flowers seen from above also have three-quarter views (`<flower>-t<d>-<n>.webp`): the same flower tipped over to face one of five directions, under the same light. `flowers.js` gives these to the heads around the edge of the bouquet, so they turn outward as they do in a real bunch. Which view a head gets depends only on where it sits, so links keep their bouquets. A few extra sprigs of greenery fill the gaps in front of the stems; they have a random generator of their own (`fill:<code>`), for the same reason.
 
 `blender/wrap.py` renders the rest: the creased paper wrap and tissue, the satin ribbon, the stem ends (`wrap-*-<n>.webp`, the size of the whole canvas) and the greenery (`sprig-*-<n>.webp`).
 
@@ -43,7 +43,7 @@ pip install --target ./pylib pillow
 PYTHONPATH=./pylib DEVICE=GPU blender -b --python-use-system-env --python blender/flowers.py -- rose daisy
 ```
 
-Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described at the top of each script.
+Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `THREADS`, `OUT_DIR`, `RAW_DIR`, `GPU_TYPE`) are described at the top of each script.
 
 ## Two styles
 

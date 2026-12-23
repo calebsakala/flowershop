@@ -527,9 +527,8 @@
   };
 
   // ---------- rendered (Blender) heads ----------
-  // Renders from blender/flowers.py (see assets/manifest.json). Each has a grey
-  // petal layer, recoloured here with a gradient map (the render's brightness
-  // picks a colour from deep shadow to pale highlight), and/or a "keep" layer
+  // Renders from blender/flowers.py (see assets/manifest.json). Each has a
+  // petal layer, given its colour here (see tintFilter), and/or a "keep" layer
   // (-k) of parts with their own colour: centres, stamens, stems.
   //   v: variants   w, h: image size in units of the head's radius
   //   t: variants of the three-quarter views (<key>-t<d>-<n>), tipped over to
@@ -573,19 +572,28 @@
     };
     return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
   };
+  // The renders hold each flower at three strengths of pigment, one per colour
+  // channel (PIGMENTS in blender/flowers.py: how much light each reflects).
+  // A colour reflects some amount of red, of green and of blue; for each, the
+  // picture is found between the three by a quadratic through them, so shade,
+  // glow and bounce light are those of a flower really of that colour. The
+  // first step undoes the curves the files are packed with (PACK), the last
+  // is the same print curve as develop().
+  const PIGMENTS = [0.92, 0.4, 0.04], PACK = [1, 1.5, 2.5];
+  const LIGHT = [1.3, 1.2, 1.08]; // exposure, a little warm: afternoon window light (as in develop())
+  const PRINT = Array.from({ length: 17 }, (_, i) => Math.round(1000 * (1 - Math.pow(1 - i / 16, 1.4))) / 1000).join(' ');
   function tintFilter(id, c) {
-    const light = c[2] > 70;
-    const stops = [
-      adj(c, -14, 22, light ? -66 : -52),
-      adj(c, -9, 18, light ? -46 : -36),
-      adj(c, -4, 10, light ? -22 : -17),
-      adj(c, 0, 0, 0),
-      adj(c, 5, -12, light ? 8 : 18),
-    ].map(hslRgb);
-    const tv = (k) => stops.map((rgb) => n1(rgb[k] * 100) / 100).join(' ');
-    return `<filter id="${id}" color-interpolation-filters="sRGB">` +
-      `<feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>` +
-      `<feComponentTransfer><feFuncR type="table" tableValues="${tv(0)}"/><feFuncG type="table" tableValues="${tv(1)}"/><feFuncB type="table" tableValues="${tv(2)}"/></feComponentTransfer>` +
+    const [p, q, r] = PIGMENTS;
+    const rows = hslRgb(c).map((v, ch) => {
+      const a = Math.min(0.95, v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+      return [((a - q) * (a - r)) / ((p - q) * (p - r)), ((a - p) * (a - r)) / ((q - p) * (q - r)), ((a - p) * (a - q)) / ((r - p) * (r - q))]
+        .map((w) => (w * LIGHT[ch]).toFixed(4)).join(' ') + ' 0 0';
+    });
+    const fn = (tag, attrs) => `<feFunc${tag} ${attrs}/>`;
+    return `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="linearRGB">` +
+      `<feComponentTransfer>${fn('G', `type="gamma" exponent="${PACK[1]}"`)}${fn('B', `type="gamma" exponent="${PACK[2]}"`)}</feComponentTransfer>` +
+      `<feColorMatrix values="${rows.join('  ')}  0 0 0 1 0"/>` +
+      `<feComponentTransfer color-interpolation-filters="sRGB">${['R', 'G', 'B'].map((t) => fn(t, `type="table" tableValues="${PRINT}"`)).join('')}</feComponentTransfer>` +
       `</filter>`;
   }
 
@@ -952,6 +960,16 @@
       if (!h.hidden) stems += opts.rendered ? stemSvg(d.replace(/T.*$/, ''), h.r > 60 ? 5 : 4, adj(sc, 0, 0, -6)) : stemSvg(d, h.r > 60 ? 8.5 : 6.5, sc);
     }
 
+    // a florist packs greenery between the stems: short sprigs in front of
+    // them, so no bare stalks show below the blooms (its own randomness)
+    if (opts.rendered) {
+      const fg = makeRng('fill:' + code);
+      for (let i = 0; i < 7; i++) {
+        const th = -39 + 13 * i + fg.jit(0, 4), L = (330 - 1.6 * Math.abs(th)) * fg.range(0.9, 1.1);
+        stems += `<g class="sway"><g transform="translate(${TX},${TY}) rotate(${n1(th)})">${sprig(foliageKinds[i % 2] === 'eucalyptus' ? 'ruscus' : foliageKinds[i % 2], L, 'g' + i)}</g></g>`;
+      }
+    }
+
     // spires
     for (const s of spikes) {
       const o = {
@@ -1031,7 +1049,7 @@
       wrapBack = `<g class="wrap">${img(`wrap-back-${v}`, full, outer)}${img(`wrap-inner-${v}`, full, inner)}</g>`;
       wrapFront = `<g class="wrap">${img(`wrap-stems-${v}`, full)}${img(`wrap-front-${v}`, full, outer)}</g>`;
       // the bow's box is kept so the note can unfold from it
-      ribbon = `<g class="ribbon">${img(`wrap-ribbon-${v}`, full, ribbonColor)}<rect class="bowbox" x="290" y="718" width="220" height="95" fill="none"/></g>`;
+      ribbon = `<g class="ribbon">${img(`wrap-ribbon-${v}`, full, adj(ribbonColor, 0, 8, -13))}<rect class="bowbox" x="290" y="718" width="220" height="95" fill="none"/></g>`;
     }
 
     const names = v2 ? heroKeys.concat(secondKeys).map((k) => KINDS[k].name)
@@ -1050,13 +1068,15 @@
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A bouquet of ${names.join(', ')}">` +
       `<defs>${ctx.defs.join('')}` +
       `<filter id="${uid}soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
-      (opts.rendered ? [1, 0.94, 0.86, 0.77].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
-        `<feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="5" dy="12"/><feComponentTransfer result="s"><feFuncA type="linear" slope="${pal.dark ? 0.6 : 0.42}"/></feComponentTransfer>` +
-        // a second, tight shadow right under the edge of the head: the dark crease where it rests on its neighbours
-        `<feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dx="2" dy="4"/><feComponentTransfer result="c"><feFuncA type="linear" slope="${pal.dark ? 0.5 : 0.36}"/></feComponentTransfer>` +
+      (opts.rendered ? [1, 0.96, 0.9, 0.82].map((k, i) => `<filter id="${uid}d${i}" x="-35%" y="-35%" width="170%" height="180%" color-interpolation-filters="sRGB">` +
+        // the light a head keeps from its neighbours: a broad soft shade, its
+        // shadow, and the dark crease where it rests on them. Shade among
+        // flowers is warm, never black: light has bounced off petals and leaves.
+        [[15, 3, 8, 0.4, 'o'], [6, 5, 12, 0.4, 's'], [2, 1.5, 3.5, 0.42, 'c']].map(([sd, dx, dy, a, n]) =>
+          `<feGaussianBlur in="SourceAlpha" stdDeviation="${sd}"/><feOffset dx="${dx}" dy="${dy}"/><feColorMatrix result="${n}" values="0 0 0 0 .13  0 0 0 0 .06  0 0 0 0 .07  0 0 0 ${pal.dark ? n1(a * 14) / 10 : a} 0"/>`).join('') +
         `<feComponentTransfer in="SourceGraphic" result="g"><feFuncR type="linear" slope="${k}"/><feFuncG type="linear" slope="${k}"/><feFuncB type="linear" slope="${Math.min(1, k + 0.03)}"/></feComponentTransfer>` +
         (i > 1 ? `<feGaussianBlur in="g" stdDeviation="${i === 3 ? 0.9 : 0.45}" result="g"/>` : '') + // the back rows fall out of focus
-        `<feMerge><feMergeNode in="s"/><feMergeNode in="c"/><feMergeNode in="g"/></feMerge></filter>`).join('') +
+        `<feMerge><feMergeNode in="o"/><feMergeNode in="s"/><feMergeNode in="c"/><feMergeNode in="g"/></feMerge></filter>`).join('') +
         `<filter id="${uid}far" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".8"/><feFuncG type="linear" slope=".82"/><feFuncB type="linear" slope=".86"/></feComponentTransfer><feGaussianBlur stdDeviation="1.3"/></filter>` : '') +
       `<filter id="${uid}big" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="40"/></filter>` +
       `<filter id="${uid}hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/></filter>` +
