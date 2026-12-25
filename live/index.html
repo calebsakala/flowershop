@@ -36,7 +36,7 @@ if (b) b.ready.then(() => {
     }
   }
   canvas.addEventListener('pointerdown', (e) => { held = { x: e.clientX, y: e.clientY, a: wantY, b: wantP }; canvas.setPointerCapture(e.pointerId); air = still ? 0 : Math.max(air, 0.6); wake(); });
-  canvas.addEventListener('pointermove', (e) => { if (held) { wantY = Math.max(-0.75, Math.min(0.75, held.a + (e.clientX - held.x) * 0.005)); if (e.pointerType !== 'touch') wantP = Math.max(-0.2, Math.min(0.25, held.b + (e.clientY - held.y) * 0.002)); wake(); } });
+  canvas.addEventListener('pointermove', (e) => { if (held) { wantY = Math.max(-0.45, Math.min(0.45, held.a + (e.clientX - held.x) * 0.005)); if (e.pointerType !== 'touch') wantP = Math.max(-0.2, Math.min(0.25, held.b + (e.clientY - held.y) * 0.002)); wake(); } });
   for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { held = null; wake(); });
   addEventListener('resize', () => { b.resize(); wake(); });
   document.addEventListener('visibilitychange', () => { hidden = document.hidden; wake(); });
