@@ -57,6 +57,12 @@ blender -b --python blender/export.py -- [rose wrap fern ...]
 
 If WebGL is missing or the models fail to load, an Ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
 
+## Live light (prototype)
+
+`live/` draws a bouquet as one real three.js scene, so flowers shade and light each other. While it moves it is drawn fresh each frame; at rest the page redraws it from many light directions, each with its own shadow map, and averages them (`live/live.js`). Heads stand exactly where `flowers.js` puts them. It has only the kinds of flower and greenery that `AAABcD3fGh1jKlM` uses; open `/live/index.html`. No link leads to it yet.
+
+    python blender/live.py            # models, into live/models/ (about half a minute, no rendering)
+
 ## Checks
 
 The hand-drawn style (`?flat`) must never change, and neither may the layout of any existing link. Before committing a change to `flowers.js`, compare it with the previous version over a few hundred codes:
