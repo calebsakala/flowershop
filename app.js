@@ -69,7 +69,11 @@
   };
 
   // flowers are Blender renders (assets/, see blender/); ?flat draws the original SVG ones
-  const rendered = !new URLSearchParams(location.search).has('flat');
+  const query = new URLSearchParams(location.search);
+  const rendered = !query.has('flat');
+  // the realistic bouquet is drawn live (live/live.js) over the pictures, which
+  // stay as the stand-in wherever that fails; ?pictures keeps to the pictures
+  const lively = rendered && !query.has('pictures');
   // how many flowers: 'few', 'many', or undefined for the usual number
   let size;
   // which paper: 0 for the palette's own, else an index into Bouquet.papers
@@ -86,6 +90,8 @@
     document.body.classList.toggle('dark', b.dark);
     Alive.attach(target);
     if (target._ink) target.append(target._ink.el); // the ink drawing stays on top of a fresh picture
+    target._bg = b.bg;
+    if (target._live) target.append(target._live.el);
     drawTag(target);
     return b;
   }
@@ -114,16 +120,7 @@
     el.querySelector('.card').setAttribute('d', `M0 0L19 -27H${w - 6}Q${w} -27 ${w} -21V21Q${w} 27 ${w - 6} 27H19Z`);
   }
 
-  // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
-  // over the picture. Its code and models are only fetched when it is used.
-  function inkOn(target, code) {
-    if (target._ink && target._ink.code === code && target._ink.size === size && target._ink.paper === paper) return;
-    inkOff(target);
-    const el = document.createElement('div');
-    el.className = 'inkview';
-    el.setAttribute('aria-hidden', 'true');
-    target.append(el);
-    target.classList.add('ink');
+  function loadingFlower() {
     // while the models arrive, a flower draws itself in ink: stem, leaves, petals, then a wash of colour
     const petal = 'M48 44C40 36 41 20 48 12C55 20 56 36 48 44Z';
     const turns = [0, 60, 120, 180, 240, 300];
@@ -138,6 +135,20 @@
       turns.map((a, i) => `<path pathLength="1" style="--d:${(0.7 + i * 0.13).toFixed(2)}s" d="${petal}" transform="rotate(${a} 48 44)"/>`).join('') +
       `<circle pathLength="1" style="--d:1.5s" cx="48" cy="44" r="5"/></svg>` +
       `<span>Picking your flowers</span><i><b></b></i>`;
+    return load;
+  }
+
+  // The "Ink" style: the same bouquet drawn live in 3D (3d.js) on a canvas laid
+  // over the picture. Its code and models are only fetched when it is used.
+  function inkOn(target, code) {
+    if (target._ink && target._ink.code === code && target._ink.size === size && target._ink.paper === paper) return;
+    inkOff(target);
+    const el = document.createElement('div');
+    el.className = 'inkview';
+    el.setAttribute('aria-hidden', 'true');
+    target.append(el);
+    target.classList.add('ink');
+    const load = loadingFlower();
     el.append(load);
     const st = (target._ink = { el, code, size, paper, view: null, gone: false });
     import('/3d.js').then((m) => {
@@ -158,6 +169,50 @@
     st.el.remove();
     target._ink = null;
     target.classList.remove('ink');
+  }
+
+  // The realistic style: the bouquet as one softly lit scene (live/live.js), over
+  // the picture. If it cannot be drawn, or takes too long to arrive, the
+  // picture shows instead.
+  function liveOn(target, code) {
+    const was = target._live;
+    if (was && was.code === code && was.size === size && was.paper === paper) return;
+    liveOff(target);
+    if (!lively || !window.WebGL2RenderingContext) return;
+    const el = document.createElement('div');
+    el.className = 'liveview';
+    el.setAttribute('aria-hidden', 'true');
+    const load = loadingFlower();
+    target.append(el, load);
+    target.classList.add('waiting');
+    drawTag(target);
+    const st = (target._live = { el, load, code, size, paper, view: null, gone: false });
+    const patience = setTimeout(() => { target.classList.remove('waiting'); load.classList.add('done'); }, 9000);
+    st.end = () => { clearTimeout(patience); load.remove(); target.classList.remove('waiting'); };
+    const fail = (e) => { if (!st.gone) { console.warn('Showing the pictures instead:', e); liveOff(target); } };
+    import('/live/live.js').then((m) => {
+      if (st.gone) return;
+      st.view = m.view(el, code, {
+        hand: target, size: st.size, paper: st.paper, wall: target._bg,
+        onProgress: (n, of) => (load.querySelector('b').style.width = `${(n / of) * 100}%`),
+        onReady: () => { target.classList.add('live'); target.classList.remove('waiting'); clearTimeout(patience); load.classList.add('done'); setTimeout(() => load.remove(), 700); },
+        onFail: fail,
+      });
+    }).catch(fail);
+  }
+  function liveOff(target) {
+    const st = target._live;
+    if (!st) return;
+    st.gone = true;
+    st.end();
+    if (st.view) st.view.dispose();
+    st.el.remove();
+    target._live = null;
+    target.classList.remove('live');
+  }
+  // the drawing that goes with the chosen style
+  function draw(target, code, ink) {
+    if (ink) { liveOff(target); inkOn(target, code); } else { inkOff(target); liveOn(target, code); }
   }
 
   const MOODS = {
@@ -247,7 +302,7 @@
     new ResizeObserver(() => $('view').style.setProperty('--foot', foot.offsetHeight + 'px')).observe(foot);
     document.title = 'A bouquet for you';
 
-    if (inkStyle) inkOn(stage, code);
+    draw(stage, code, inkStyle);
 
     // the hash is the words, then optionally '.' and the sender's name (both base64url, which has no '.')
     const [wordPart, namePart] = location.hash.slice(1).split('.');
@@ -299,6 +354,7 @@
         $('chosen').hidden = true;
         current = null;
         inkOff($('preview'));
+        liveOff($('preview'));
         return;
       }
       const c = await codeFor(text);
@@ -307,15 +363,14 @@
       $('chosen').textContent = chosen(b);
       $('chosen').hidden = false;
       current = { code: c, text };
-      if (style === 'ink') inkOn($('preview'), c);
+      draw($('preview'), c, style === 'ink');
       setLink();
       $('linkrow').hidden = false;
     };
     document.querySelectorAll('#style button').forEach((el) => el.addEventListener('click', () => {
       style = el.dataset.style;
       document.querySelectorAll('#style button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
-      if (style === 'ink' && current) inkOn($('preview'), current.code);
-      else inkOff($('preview'));
+      if (current) draw($('preview'), current.code, style === 'ink');
       setLink();
     }));
     // paper swatches, coloured from the list in flowers.js
@@ -327,7 +382,7 @@
       document.querySelectorAll('#papers button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
       if (!current) return;
       show($('preview'), current.code);
-      if (style === 'ink') inkOn($('preview'), current.code);
+      draw($('preview'), current.code, style === 'ink');
       setLink();
     }));
     document.querySelectorAll('#amount button').forEach((el) => el.addEventListener('click', () => {
@@ -335,7 +390,7 @@
       document.querySelectorAll('#amount button').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
       if (!current) return;
       show($('preview'), current.code);
-      if (style === 'ink') inkOn($('preview'), current.code);
+      draw($('preview'), current.code, style === 'ink');
       setLink();
     }));
     // The bouquet is drawn when the sender asks for it, not on every keystroke.

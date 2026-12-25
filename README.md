@@ -4,6 +4,7 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
+- `live/`: the realistic style, drawn live over the pictures (see below)
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `vercel.json`: sends every path to `index.html`
@@ -56,6 +57,19 @@ blender -b --python blender/export.py -- [rose wrap fern ...]
 ```
 
 If WebGL is missing or the models fail to load, an Ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
+
+## The realistic style, live
+
+Realistic bouquets are drawn live as one three.js scene (`live/live.js`), so flowers shade and light each other. Heads, spikes and greenery stand exactly where `flowers.js` puts them. While the bouquet opens or is dragged, each frame is drawn from four lights with blurred shadows. At rest the page draws it again and again, every time lit from another point of the window, the sky or the sun behind, with its own shadow map, and averages the drawings: soft shadows, light through petals, smooth edges and a little depth of field. Then it stops, so a resting bouquet uses no power. It runs entirely in the browser; there is no server.
+
+The pictures in `assets/` are still loaded underneath and show instead if WebGL 2 is missing, the drawing fails, or the models are slow to arrive. Add `?pictures` to a link to see only them. `?flat` and Ink are unchanged.
+
+`blender/live.py` builds the models (`live/models/`, about 5 MB for all of them; a page fetches only the kinds it needs). It reuses builders from `flowers.py` and `wrap.py` and has its own for the flowers that needed more shape. The file format is described at the top. No rendering is involved:
+
+    python blender/live.py                # everything, under a minute
+    python blender/live.py rose wrap      # just these
+
+A new kind of flower needs a line in `FLOWERS` in `blender/live.py` and, if it has more than one model, in `VARIANTS` in `live/live.js`. `/live/index.html?c=<code>&size=many&paper=1` shows one bouquet on its own.
 
 ## Checks
 
