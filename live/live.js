@@ -8,7 +8,8 @@
    two that settles into soft light that truly falls through the flowers:
    petals shade and glow through each other, and the lens has depth.
 
-   mount(canvas, code, options) -> { ready, step(n), rounds, resize, dispose } */
+   view(host, code, options) runs one in a page: it opens, turns when dragged and
+   settles. mount(canvas, code, options) is the drawing underneath. */
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
@@ -18,29 +19,47 @@ const HERE = new URL('.', import.meta.url).href;
 // see blender/live.py for the format
 const files = new Map();
 const fetchBin = (name) => (window.LIVE_MODELS && window.LIVE_MODELS[name])
-  ? Promise.resolve(Uint8Array.from(atob(window.LIVE_MODELS[name]), (c) => c.charCodeAt(0)).buffer)
-  : fetch(`${HERE}models/${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); });
+  ? Promise.resolve(Uint8Array.from(atob(window.LIVE_MODELS[name]), (c) => c.charCodeAt(0)))
+  : fetch(`${HERE}models/${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }).then((b) => new Uint8Array(b));
+function unpack(zipped) {
+  const raw = window.fflate.gunzipSync(zipped);
+  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n)));
+  let at = 4 + n;
+  // one column of differences, summed back up into out[from], out[from + step] ...
+  const column = (out, from, step, count, bytes) => {
+    let sum = 0;
+    for (let i = 0, k = from; i < count; i++, k += step) {
+      let d = raw[at + i];
+      if (bytes > 1) d |= raw[at + count + i] << 8;
+      if (bytes > 2) d |= (raw[at + 2 * count + i] << 16) | (raw[at + 3 * count + i] << 24);
+      out[k] = sum = (sum + d) | 0;   // the typed array wraps it to its own size
+    }
+    at += count * bytes;
+  };
+  return head.map((p) => {
+    const pos = new Int16Array(p.verts * 4), nor = new Int8Array(p.verts * 4), uv = new Uint16Array(p.verts * 2), col = new Uint8Array(p.verts * 4);
+    for (let i = 0; i < 3; i++) column(pos, i, 4, p.verts, 2);
+    for (let i = 0; i < 3; i++) column(nor, i, 4, p.verts, 1);
+    for (let i = 0; i < 2; i++) column(uv, i, 2, p.verts, 2);
+    for (let i = 0; i < 4; i++) column(col, i, 4, p.verts, 1);
+    const idx = new (p.wide ? Uint32Array : Uint16Array)(p.index);
+    column(idx, 0, 1, p.index, p.wide ? 4 : 2);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 4, true));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return { ...p, g };
+  });
+}
 function load(name) {
-  if (!files.has(name)) files.set(name, fetchBin(name).then((buf) => {
-    const n = new DataView(buf).getUint32(0, true);
-    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-    let at = 4 + n;
-    return head.map((p) => {
-      const g = new THREE.BufferGeometry();
-      const i16 = new THREE.InterleavedBuffer(new Int16Array(buf.slice(at, at + p.verts * 20)), 10);
-      const raw = i16.array.buffer;
-      const as = (T, stride) => new THREE.InterleavedBuffer(new T(raw), stride);
-      g.setAttribute('position', new THREE.InterleavedBufferAttribute(i16, 3, 0, true));
-      g.setAttribute('normal', new THREE.InterleavedBufferAttribute(as(Int8Array, 20), 3, 8, true));
-      g.setAttribute('uv', new THREE.InterleavedBufferAttribute(as(Uint16Array, 10), 2, 6, true));
-      g.setAttribute('color', new THREE.InterleavedBufferAttribute(as(Uint8Array, 20), 4, 16, true));
-      at += p.verts * 20;
-      const bytes = p.index * (p.wide ? 4 : 2);
-      g.setIndex(new THREE.BufferAttribute(new (p.wide ? Uint32Array : Uint16Array)(buf.slice(at, at + bytes)), 1));
-      at += bytes + (-bytes & 3);
-      return { ...p, g };
-    });
-  }));
+  if (!files.has(name)) {
+    const p = fetchBin(name).then(unpack);
+    p.catch(() => files.delete(name)); // a dropped connection may be tried again
+    files.set(name, p);
+  }
   return files.get(name);
 }
 
@@ -80,7 +99,7 @@ function grain(size = 512) {
 
 // ---------------------------------------------------------------- shaders
 const KIND = { petal: 0, leaf: 1, bud: 2, solid: 3, paper: 4, ribbon: 5, wall: 6, berry: 7 };
-const MAXH = 24;
+const MAXH = 48;
 
 const VERT = `
   precision highp float; precision highp int;
@@ -121,7 +140,7 @@ const FRAG = `
   layout(location = 0) out vec4 outL; layout(location = 1) out vec4 outA;
   uniform int kind; uniform vec3 tint; uniform float own;
   uniform vec3 eye, sunDir, sunCol; uniform float dome, amb, gate; uniform vec2 gateAt;
-  uniform mat4 shadowMatrix; uniform sampler2DShadow shadowMap; uniform vec2 shadowJit;
+  uniform mat4 shadowMatrix; uniform sampler2DShadow shadowMap; uniform vec2 shadowJit; uniform float soft;
   uniform sampler2D grain;
   uniform int heads; uniform vec4 headP[${MAXH}]; uniform vec3 headN[${MAXH}], headC[${MAXH}];
   const float PI = 3.14159265;
@@ -145,13 +164,15 @@ const FRAG = `
       vec4 g1 = texture(grain, vec2(u * vc.b * .80 + r, v * vc.a * .13 + r * 1.7));
       vec4 g2 = texture(grain, wp.xy * .0 + vec2(u * vc.b, v * vc.a) * 2.6 + r);
       // pigment is a filter: more of it (claw, veins, clouds) deepens the colour
-      float conc = 1.02 + 1.05 * (1. - k) + .30 * (g1.r - .5) + .55 * (texture(grain, vec2(u * vc.b, v * vc.a) * .5 + r).b - .5) + .14 * (g2.g - .5);
+      float conc = 1.0 + .78 * (1. - k) + .22 * (g1.r - .5) + .55 * (texture(grain, vec2(u * vc.b, v * vc.a) * .5 + r).b - .5) + .14 * (g2.g - .5);
       conc += .22 * (vc.g - .5);
       vec3 p = pow(tint, vec3(max(conc, .35)));
+      float pl = dot(p, vec3(.3, .59, .11)); p = max(vec3(.004), mix(vec3(pl), p, 1.14));
       p *= mix(.06, 1., smoothstep(.06, .24, k));
+      p *= min(1., .83 / max(p.r, max(p.g, p.b)));      // even a white petal keeps a quarter of the light
       alb = p; thru = pow(p, vec3(.88)) * .95;
       N = bump(N, .0036 * g1.r + .0016 * g2.g);
-      rough = .50; spec = .035; sheen = .10;
+      rough = .60; spec = .024; sheen = .05;
     } else if (kind == ${KIND.leaf}) {
       float r = vc.g * 37.;
       vec4 g1 = texture(grain, vec2(u * vc.b * 1.2 + v * .35 * sign(u) * vc.a + r, v * vc.a * .4 + r));
@@ -189,7 +210,13 @@ const FRAG = `
     float nl = dot(N, L), gd = dot(G, L);
     vec3 at = wp + L * .012 + G * sign(gd) * .014;
     vec4 sp = shadowMatrix * vec4(at, 1.);
-    float lit = texture(shadowMap, vec3(sp.xy + shadowJit, sp.z));
+    float lit = 0.;
+    if (soft > 0.) {  // in motion there is time for only a few lights, so blur each one's shadow
+      sp = shadowMatrix * vec4(at + L * .035 + G * sign(gd) * .02, 1.);
+      float a0 = 6.283 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+      for (int i = 0; i < 10; i++) { float a = a0 + float(i) * 2.4, r = soft * sqrt((float(i) + .5) / 10.); lit += texture(shadowMap, vec3(sp.xy + vec2(cos(a), sin(a)) * r, sp.z)); }
+      lit /= 10.;
+    } else lit = texture(shadowMap, vec3(sp.xy + shadowJit, sp.z));
     float front = gd > 0. ? max(nl, 0.) : 0., back = gd < 0. ? max(-nl, 0.) : 0.;
     vec3 col = (alb * (kind <= 1 ? .66 : 1.) * front + thru * .52 * back) * sunCol;
     if (spec > 0. && front > 0.) {
@@ -219,7 +246,7 @@ const FRAG = `
       bounce += headC[i] * to * from * r * r / (d2 + r * r);
     }
     // the lit room behind the viewer, on the wall
-    vec3 room = kind == ${KIND.wall} && amb > 0. ? alb * vec3(.150, .118, .085) : vec3(0.);
+    vec3 room = kind == ${KIND.wall} && amb > 0. ? alb * vec3(.330, .285, .235) : vec3(0.);
     outL = vec4(col + alb * bounce * amb + room, 1.);
     outA = vec4(alb, dome * lit * max(kind <= 1 ? abs(nl) : front, 0.));
   }`;
@@ -238,7 +265,7 @@ const DEVELOP = `
     vec3 rho = clamp(A.rgb, 0., .96); float vis = clamp(A.a, 0., 1.);
     // what the folds hide from the sky, coloured petals partly give back
     vec3 more = max(vec3(vis), ((vis * (2.0404 * rho - .3324) + (-4.7951 * rho + .6417)) * vis + (2.7552 * rho + .6903)) * vis) - vis;
-    vec3 c = L.rgb + rho * skyIrr * (more + rho * rho * .22 * (1. - vis));
+    vec3 c = L.rgb + rho * skyIrr * (more + rho * rho * .60 * (1. - vis));
     c = mix(c, texture(glow, q).rgb, .07);
     c *= exposure;
     float lum = dot(c, vec3(.2126, .7152, .0722));
@@ -259,8 +286,8 @@ const FULL = `in vec3 position; out vec2 q; void main(){ q = position.xy * .5 + 
 const hslC = (c, dl = 0) => new THREE.Color().setHSL((((c[0] % 360) + 360) % 360) / 360, c[1] / 100,
   Math.min(0.97, Math.max(0.03, (c[2] + dl) / 100)), THREE.SRGBColorSpace);
 
-export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048, dpr = Math.min(devicePixelRatio || 1, 2), lens = 0.055, onError } = {}) {
-  const L = layout || Bouquet.render(code, { rendered: true }).layout;
+export function mount(canvas, code, { layout, wall = '#f7efe6', size, paper, onProgress, shadow = 2048, dpr = Math.min(devicePixelRatio || 1, 2), lens = 0.055, onError, sheet = false } = {}) {
+  const L = layout || Bouquet.render(code, { rendered: true, size, paper }).layout;
   let seed = [...code].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0, 0x51ed270b);
   const rnd = () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x6d2b79f5 >>> 0) / 4294967296);
 
@@ -274,7 +301,7 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
   const lamp = new THREE.OrthographicCamera(-6.2, 6.2, 6.2, -6.2, 1, 40);
 
   const U = {
-    eye: { value: camera.position }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Vector3() }, dome: { value: 0 }, amb: { value: 0 }, gate: { value: 0 }, gateAt: { value: new THREE.Vector2() },
+    eye: { value: camera.position }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Vector3() }, dome: { value: 0 }, amb: { value: 0 }, gate: { value: 0 }, soft: { value: 0 }, gateAt: { value: new THREE.Vector2() },
     shadowMatrix: { value: new THREE.Matrix4() }, shadowMap: { value: null }, shadowJit: { value: new THREE.Vector2() }, grain: { value: grain() },
     heads: { value: 0 }, headP: { value: Array.from({ length: MAXH }, () => new THREE.Vector4()) },
     headN: { value: Array.from({ length: MAXH }, () => new THREE.Vector3()) }, headC: { value: Array.from({ length: MAXH }, () => new THREE.Vector3()) },
@@ -323,17 +350,20 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
   const depth = (x, y) => { const X = (x - 400) / 100, Y = (775 - y) / 100, d = Math.hypot(X, Y - 2.9) / 3.6; return 1.9 * Math.sqrt(Math.max(0, 1 - d * d)); };
 
   const movers = [];
-  const VARIANTS = { poppy: 3, sunflower: 2, cosmos: 2, orchid: 2, lavender: 1 };
+  // how many models there are of each kind (see FLOWERS in blender/live.py); one if not listed
+  const VARIANTS = { poppy: 3, sunflower: 2, cosmos: 2, orchid: 2, rose: 3, ranunculus: 2, scabiosa: 2, peony: 2, lily: 2, hydrangea: 2, anemone: 2, daisy: 2, tulip: 2, gerbera: 2, lisianthus: 2, alstroemeria: 2, calla: 2 };
+  const variants = (k) => VARIANTS[k] || 1;
   async function build() {
-    const names = new Set(['wrap-0']);
-    L.heads.concat(L.spikes).forEach((h) => { for (let i = 0; i < VARIANTS[h.key]; i++) names.add(`${h.key}-${i}`); });
+    let had = 0;
+    const wrapName = `wrap-${L.wrap.v || 0}`, names = new Set([wrapName]);
+    L.heads.concat(L.spikes).forEach((h) => { for (let i = 0; i < variants(h.key); i++) names.add(`${h.key}-${i}`); });
     L.sprays.forEach((s) => [0, 1].forEach((i) => names.add(`sprig-${s.kind}-${i}`)));
-    const got = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
+    const got = Object.fromEntries(await Promise.all([...names].map(async (n) => { const m = await load(n); if (onProgress) onProgress(++had, names.size); return [n, m]; })));
     const pick = (k, n) => got[`${k}-${Math.floor(rnd() * n)}`];
 
-    const wrap = copy(got['wrap-0'], null, 900, { back: hslC(L.wrap.outer), front: hslC(L.wrap.outer), inner: hslC(L.wrap.inner), ribbon: hslC(L.wrap.ribbon, -10) });
-    wrap.children.forEach((m, i) => { const k = got['wrap-0'][i].kind; if (k === 'front') m.scale.set(1, 0.8, 1); if (k === 'back' || k === 'inner') { m.scale.set(1.0, 1, 0.52); m.position.z = -0.12; } });
-    bunch.add(wrap);
+    const wrap = copy(got[wrapName], null, 900, { back: hslC(L.wrap.outer), front: hslC(L.wrap.outer), inner: hslC(L.wrap.inner), ribbon: hslC(L.wrap.ribbon, -10) });
+    wrap.children.forEach((m, i) => { const k = got[wrapName][i].kind; if (k === 'front') m.scale.set(1, 0.8, 1); if (k === 'back' || k === 'inner') { m.scale.set(1.0, 1, 0.52); m.position.z = -0.12; } });
+    if (!sheet) bunch.add(wrap); else wrap.traverse((m) => { const k = meshes.indexOf(m); if (k >= 0) meshes.splice(k, 1); });
 
     for (const s of L.sprays) {
       const o = copy(pick('sprig-' + s.kind, 2), s.c ? hslC(s.c) : null, 100 + things++, { berry: s.kind === 'berries' && new THREE.Color(1, 1, 1) });
@@ -346,23 +376,24 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
     const add = (h, spike, i, count) => {
       const big = h.r > 60;
       const p = through(h.x, h.y, spike ? -0.35 : h.z3 + 0.2);
-      const n = spike ? new THREE.Vector3(Math.sin(h.ang * DEG), Math.cos(h.ang * DEG), 0.12).normalize()
+      const side = h.side || spike;
+      const n = sheet ? new THREE.Vector3(side ? 0.08 : -0.1, side ? 1 : 0.28, side ? 0.16 : 1).normalize() : h.side ? p.clone().sub(new THREE.Vector3(0, -1.5, -1.1)).normalize() : spike ? new THREE.Vector3(Math.sin(h.ang * DEG), Math.cos(h.ang * DEG), 0.12).normalize()
         : p.clone().sub(new THREE.Vector3(0, 1.7, -3.4)).normalize();
-      if (!spike) { n.x += (rnd() - 0.5) * 0.26; n.y += (rnd() - 0.5) * 0.22 + 0.04; n.normalize(); }
+      if (!side && !sheet) { n.x += (rnd() - 0.5) * 0.26; n.y += (rnd() - 0.5) * 0.22 + 0.04; n.normalize(); }
       const c = hslC(h.c), sun = h.key === 'sunflower';
       const tint = sun ? hslC([42 + 4 * rnd(), 96, 52]) : c;
       const own = spike ? 60 + i : i;
-      const o = copy(pick(h.key, VARIANTS[h.key]), tint, own);
-      const s = (EYE.z - p.z) / EYE.z * (h.r / 100) * (spike ? 1.1 : big ? 0.98 : h.key === 'orchid' ? 1.16 : 1.1);
+      const o = copy(pick(h.key, variants(h.key)), tint, own);
+      const s = (EYE.z - p.z) / EYE.z * (h.r / 100) * (spike ? 1.1 : h.key === 'tulip' ? 1.7 : h.key === 'calla' ? 0.95 : big ? 0.98 : h.key === 'orchid' ? 1.16 : 1.1);
       o.scale.setScalar(s);
       // orchids keep their lip down; everything else may turn any way round
       const q = new THREE.Quaternion().setFromUnitVectors(UP, n);
       if (h.key === 'orchid') q.multiply(quat(UP, h.ang * DEG * 0.4 + (rnd() - 0.5) * 0.5)); else q.multiply(quat(UP, rnd() * 6.283));
       o.quaternion.copy(q);
-      const base = p.clone().addScaledVector(n, spike ? -2.1 * s : -0.12);
-      o.position.copy(spike ? base : p.clone().addScaledVector(n, -0.12 * s));
+      const base = p.clone().addScaledVector(n, spike ? -2.1 * s : h.key === 'tulip' ? -0.6 * s : h.key === 'calla' ? -1.0 * s : -0.12);
+      o.position.copy(side ? base : p.clone().addScaledVector(n, -0.12 * s));
       bunch.add(o);
-      if (!spike) {
+      if (!spike && i < MAXH) {
         U.headP.value[i].set(p.x, p.y, p.z, s * 0.85); U.headN.value[i].copy(n);
         U.headC.value[i].set(tint.r, tint.g, tint.b);
         U.heads.value = i + 1;
@@ -392,14 +423,17 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
     L.spikes.forEach((s, i) => add(s, true, i, 1));
     L.heads.forEach((h, i) => add(h, false, i, L.heads.length));
 
-    for (let i = 0; i < 16; i++) {
-      const o = copy(pick(i % 3 ? 'sprig-ruscus' : 'sprig-olive', 2), null, 300 + i);
+    const leaves = [...new Set(L.sprays.map((x) => x.kind))].filter((k) => k !== 'breath' && k !== 'berries');
+    for (let i = 0; i < (sheet || !leaves.length ? 0 : 16); i++) {
+      const o = copy(pick('sprig-' + leaves[i % leaves.length], 2), null, 300 + i);
       const th = ((i + 0.5) / 16 - 0.5) * 150 + (rnd() - 0.5) * 14;
-      o.quaternion.copy(quat(FRONT, -th * DEG)).multiply(quat(new THREE.Vector3(1, 0, 0), 0.10 + 0.34 * rnd())).multiply(quat(UP, (rnd() - 0.5) * 2.4));
-      o.scale.setScalar(0.50 + 0.17 * rnd()); o.position.set(0, 0.25, 0.25);
+      o.quaternion.copy(quat(FRONT, -th * DEG)).multiply(quat(new THREE.Vector3(1, 0, 0), -0.04 + 0.24 * rnd())).multiply(quat(UP, (rnd() - 0.5) * 2.4));
+      o.scale.setScalar(0.50 + 0.17 * rnd()); o.position.set(0, 0.3, 0.02);
       bunch.add(o); movers.push({ o, sprig: true, q0: o.quaternion.clone(), s0: o.scale.x, at: 0.2 + 0.015 * i, ph: rnd() * 6.283 });
     }
-    const w = mesh({ g: new THREE.PlaneGeometry(90, 60), scale: 1 }, 'wall', hslC(wall), 950);
+    // the page's own background, a shade deeper so that white flowers stand out from it
+    const wallColour = new THREE.Color(wall); { const k = wallColour, light = 0.21 * k.r + 0.72 * k.g + 0.07 * k.b; k.multiplyScalar(light < 0.2 ? 2.1 : 1); }
+    const w = mesh({ g: new THREE.PlaneGeometry(90, 60), scale: 1 }, 'wall', wallColour, 950);
     w.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(16).fill(1), 4));
     w.position.set(0, 2, -2.6);
     w.userData.wall = true;
@@ -416,9 +450,9 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
   const sky = (d) => { // what the bouquet sees around it: a bright window to the upper left, a dim warm room
     const window_ = Math.exp(-3.2 * (1 - d.dot(V3(-0.70, 0.45, 0.55).normalize())));
     const up = 0.5 + 0.5 * d.y;
-    return V3(0.10 + 0.13 * up + 0.52 * window_, 0.10 + 0.15 * up + 0.58 * window_, 0.105 + 0.20 * up + 0.70 * window_);
+    return V3(0.145 + 0.14 * up + 0.56 * window_, 0.135 + 0.145 * up + 0.57 * window_, 0.115 + 0.165 * up + 0.60 * window_);
   };
-  const skyIrr = V3(0.30, 0.31, 0.35);
+  const skyIrr = V3(0.35, 0.34, 0.33);
   const r2 = (n, a, b) => [(a + n * 0.7548776662466927) % 1, (b + n * 0.5698402909980532) % 1];
   const around = (dir, ang, [a, b]) => {
     const x = Math.abs(dir.y) < 0.9 ? V3(0, 1, 0).cross(dir).normalize() : V3(1, 0, 0), y = dir.clone().cross(x);
@@ -531,9 +565,97 @@ export function mount(canvas, code, { layout, wall = [32, 48, 86], shadow = 2048
   return {
     ready, renderer, scene, bunch, restart, show, resize, pose, canvas,
     light(k) { bright = k; },
+    soft(k) { U.soft.value = k; },
     get rounds() { return rounds; },
-    step(n = 1) { for (let i = 0; i < n; i++) round(); show(); },
+    step(n = 1, quiet) { for (let i = 0; i < n; i++) round(); if (!quiet) show(); },
     triangles: () => meshes.reduce((a, m) => a + m.geometry.index.count / 3, 0),
-    dispose() { [sum, shadowRT, ...small].forEach((t) => t.dispose()); renderer.dispose(); },
+    dispose() { [sum, shadowRT, ...small].forEach((t) => t.dispose()); U.grain.value.dispose();
+      for (const m of meshes) { for (const k of ['first', 'light', 'shade']) m.userData[k].dispose(); if (!m.geometry.index || m.geometry.type !== 'BufferGeometry') m.geometry.dispose(); }
+      renderer.dispose(); renderer.forceContextLoss(); },
   };
+}
+
+// ---------------------------------------------------------------- in a page
+/* Puts a living bouquet in `host`: the flowers open, a drag turns them, and
+   whenever they come to rest the light settles. Drags are taken from `hand`
+   (host by default); one that turned the bouquet does not also count as a tap.
+   Returns { ready, dispose, stats }. */
+export function view(host, code, { hand = host, open = true, onReady, onFail, ...opts } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  host.append(canvas);
+  const phone = Math.min(innerWidth, innerHeight) < 600;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let b;
+  try { b = mount(canvas, code, { shadow: phone ? 1536 : 2048, ...opts }); } catch (e) { canvas.remove(); throw e; }
+  const OPEN = 3600, HOLD = 8, stats = { frames: 0, ms: 0 };
+  let MAX = phone ? 64 : 96, t0 = 0, last = 0, asked = 0, gone = false, ready = false, resting = false;
+  let yaw = 0, pitch = 0, wantY = 0, wantP = 0, held = null, turned = false, air = still ? 0 : 1, opening = open && !still;
+  const wake = () => { if (!asked && !gone && ready && !document.hidden) { last = performance.now(); asked = requestAnimationFrame(frame); } };
+  function frame(now) {
+    asked = 0;
+    if (gone) return;
+    const dt = Math.min(0.05, Math.max(0, now - last) / 1000), raw = now - last; last = now;
+    if (opening) {
+      stats.frames++; stats.ms += raw;
+      // a slow device: skip to the open bouquet and let it settle, with fewer drawings
+      if (stats.frames === 14 && stats.ms / 14 > 160) { t0 = -1e9; air = 0; MAX = 24; }
+    }
+    const t = opening ? Math.min(1, (now - t0) / OPEN) : 1;
+    if (t >= 1) opening = false;
+    yaw += (wantY - yaw) * (1 - Math.exp(-dt * 7)); pitch += (wantP - pitch) * (1 - Math.exp(-dt * 7));
+    if (!held) { wantY *= Math.exp(-dt * 1.1); wantP *= Math.exp(-dt * 1.1); if (t >= 1) air *= Math.exp(-dt * 1.6); }
+    if (t < 1 || held || Math.abs(yaw - wantY) > 5e-4 || Math.abs(wantY) > 1.5e-3 || Math.abs(wantP) > 1.5e-3 || air > 0.02) {
+      resting = false;
+      b.soft(0.0045);
+      b.pose({ t, clock: now / 1000, air, yaw: yaw - 0.5 * Math.pow(1 - t, 3), pitch }); b.restart(); b.step(1);
+      wake();
+    } else { // at rest: exactly where the picture has it. The last moving frame stays up until the light has begun to settle
+      if (!resting) { resting = true; yaw = pitch = wantY = wantP = air = 0; b.soft(0); b.pose({}); b.restart(); }
+      if (b.rounds < MAX) { b.step(1, b.rounds + 1 < HOLD); wake(); }
+    }
+  }
+  const down = (e) => { if (e.button) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY, a: wantY, b: wantP }; turned = false; };
+  const move = (e) => {
+    if (!held || e.pointerId !== held.id) return;
+    const dx = e.clientX - held.x, dy = e.clientY - held.y;
+    if (!turned && Math.hypot(dx, dy) < 7) return;
+    if (!turned) { turned = true; if (!still) air = Math.max(air, 0.5); try { hand.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } }
+    wantY = Math.max(-0.45, Math.min(0.45, held.a + dx * 0.005));
+    if (e.pointerType !== 'touch') wantP = Math.max(-0.16, Math.min(0.2, held.b + dy * 0.002));
+    wake();
+  };
+  const up = () => { held = null; wake(); };
+  const tap = (e) => { if (turned) { e.stopPropagation(); e.preventDefault(); turned = false; } };
+  const lost = (e) => { e.preventDefault(); stop(); if (onFail) onFail(new Error('the drawing was interrupted')); };
+  hand.addEventListener('pointerdown', down); hand.addEventListener('pointermove', move);
+  hand.addEventListener('pointerup', up); hand.addEventListener('pointercancel', up);
+  hand.addEventListener('click', tap, true);
+  document.addEventListener('visibilitychange', wake);
+  canvas.addEventListener('webglcontextlost', lost);
+  let w0 = canvas.clientWidth, h0 = canvas.clientHeight;
+  const watch = new ResizeObserver(() => {
+    if (gone || !canvas.clientWidth || (canvas.clientWidth === w0 && canvas.clientHeight === h0)) return;
+    w0 = canvas.clientWidth; h0 = canvas.clientHeight; b.resize(); resting = false; wake();
+  });
+  watch.observe(canvas);
+  function stop() {
+    if (gone) return;
+    gone = true; cancelAnimationFrame(asked); watch.disconnect();
+    hand.removeEventListener('pointerdown', down); hand.removeEventListener('pointermove', move);
+    hand.removeEventListener('pointerup', up); hand.removeEventListener('pointercancel', up);
+    hand.removeEventListener('click', tap, true);
+    document.removeEventListener('visibilitychange', wake);
+    canvas.removeEventListener('webglcontextlost', lost);
+    b.dispose(); canvas.remove();
+  }
+  const done = b.ready.then(() => {
+    if (gone) return;
+    ready = true; t0 = performance.now();
+    if (!opening) { air = 0; }
+    b.pose({ t: opening ? 0 : 1 });
+    if (onReady) onReady();
+    wake();
+  }).catch((e) => { stop(); if (onFail) onFail(e); });
+  return { ready: done, dispose: stop, stats, bouquet: b };
 }

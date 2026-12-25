@@ -111,6 +111,15 @@
   .inkview::before { content: ""; position: absolute; left: 50%; top: 47%; height: min(84%, 88vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
     background: rgba(255,255,255,.4); box-shadow: 0 0 0 1.5px rgba(43,38,48,.55), 0 0 0 9px rgba(255,255,255,.25), 0 0 0 10px rgba(43,38,48,.3); }
   .bouquet.ink > svg { visibility: hidden; }
+  /* the realistic bouquet, drawn live over the picture (live/live.js) */
+  .liveview { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
+  .bouquet.live .liveview { opacity: 1; }
+  .liveview canvas { display: block; width: 100%; height: 100%; }
+  .bouquet.live { cursor: grab; touch-action: pan-y; }
+  .bouquet.live:active { cursor: grabbing; }
+  .bouquet.live > svg { transition: visibility 0s .9s; visibility: hidden; }
+  .bouquet.waiting > svg { visibility: hidden; }
+  #preview .liveview { border-radius: 22px; overflow: hidden; }
   /* while the ink style's models arrive: a flower draws itself, line by line */
   .inkload { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
     color: var(--ink); transition: opacity .6s ease; }

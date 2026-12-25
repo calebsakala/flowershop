@@ -7,10 +7,11 @@ in the vertices. Writes live/models/<name>.bin (see write()).
     python blender/live.py                      # the flowers done so far
     python blender/live.py poppy sprig-olive    # just these
 
-File: uint32 header length, a JSON header, then one interleaved vertex block
-and one index block per part. Vertex, 20 bytes:
-  int16 x 3 position (x part.scale), int16 pad | int8 x 4 normal
-  uint16 x 2 u, v across and along the petal   | uint8 x 4 colour
+File: gzip of [uint32 header length, a JSON header, then per part its columns].
+A column is one number per vertex (or per index), stored as the difference from
+the one before; 16-bit ones as all the low bytes, then all the high bytes.
+Columns: int16 position x y z (x part.scale) | int8 normal x y z | uint16 u, v
+across and along the petal | uint8 colour x 4 | index (uint16, or uint32 as four bytes)
 Part kinds, and what the colour holds:
   petal  thin; tinted by the page.  r shade, g random, b half-width, a length
   leaf   thin; own colour (part.rgb). the same
@@ -18,6 +19,7 @@ Part kinds, and what the colour holds:
   solid  solid; its own colour in the vertices (sRGB)
   back, inner, front, ribbon        the wrap's layers. r shade
 """
+import gzip
 import json
 import math
 import os
@@ -280,20 +282,224 @@ def wrap_layers(rnd):
                 lambda a, peak=peak, ph=ph: peak - 2.55 * (1 - math.sin(a)) ** 0.80 + 0.13 * math.sin(5 * a + ph) + 0.04 * math.sin(13 * a + ph),
                 rw=0.33 + 0.03 * k, flare=0.50 + 0.03 * k, pleats=9 + k, amp=0.13, crinkle=0.006, curl=0.16, crease=0.05, nu=110, nv=48)
     parts['back'] = P
+    P = F.Parts()
+    slant = rnd.choice((-1, 1))
+    for k, (a0, a1) in enumerate(((178, 292), (248, 364))):
+        sg, lowc = slant * (1 if k == 0 else -1), rnd.uniform(0.95, 1.2) + 0.15 * k
+        W.sheet(P.tint, rnd, rad(a0), rad(a1), lambda a, sg=sg, lowc=lowc: lowc + 1.25 * abs(math.cos(a)) ** 1.3 + 0.45 * sg * math.cos(a),
+                rw=0.37 + 0.02 * k, flare=0.5, pleats=4, amp=0.07, crinkle=0.005, curl=0.2, nu=90, nv=44)
+    parts['front'] = P
     return parts
 
 
-def old(name):
-    fn = F.FLOWERS[name][0]
-    return lambda rnd, o: fn(rnd, o)[0]
+def rose(rnd, o):
+    """A garden rose: a tight high heart, then wide rounded petals whose lips roll back."""
+    P = F.Parts()
+    N = int(36 + 6 * o)
+    phi = rnd.uniform(0, TAU)
+    for i in range(N):
+        t = i / (N - 1)
+        out = max(0.0, (t - 0.35) / 0.65)
+        roll = rnd.uniform(0.7, 1.35)
+
+        def lean(v, t=t, out=out, roll=roll):   # out from the claw, up like a cup, and over at the lip
+            base = rad(66) * t ** 0.9 * (1.32 - 0.75 * v) - 0.50 * (1 - t) ** 2 * v ** 1.5
+            return min(2.7, base + (0.25 * t + 1.75 * out) * roll * max(0.0, (v - 0.62) / 0.38) ** 2.2)
+        creased(lambda: F.whorl(
+            P.tint, rnd, 0.72 + 0.46 * t ** 1.3 + rnd.uniform(-0.03, 0.03), 0.28 + 0.46 * t ** 0.9, 0.5, leanf=lean,
+            phi=phi, r0=0.015 + 0.10 * t, lift=-0.10 - 0.26 * t, reflex=0.22 * out,
+            spiral=0.02 + 0.045 * t, ruffle=0.004 + 0.030 * t * rnd.uniform(0.4, 1.5), organic=0.008 + 0.05 * t, freq=1.8,
+            point=0.03 * out * rnd.uniform(-0.3, 1.3), shade=lambda u, v, s: 0.58 + 0.42 * min(1, v * 1.1) ** 1.5,
+            nu=24, nv=18), crepe(rnd, 0.005, 3, 1.0))
+        phi += F.GOLDEN + rnd.uniform(-0.13, 0.13)
+    for i in range(5):      # green sepals under the head
+        F.petal(P.k(hsl(104, 30, 32)), rnd, 0.62, 0.11, shape='point', tilt=rad(96), bend=rad(26), r0=0.12, lift=-0.38,
+                phi=i * TAU / 5 + 0.3, nu=6, nv=8)
+    return P
 
 
+def peony(rnd, o):
+    """A bomb of silky ruffled petals sitting in a saucer of broad ones."""
+    P = F.Parts()
+    phi = rnd.uniform(0, TAU)
+    N = 74
+    for i in range(N):
+        t = i / (N - 1)
+        guard = t > 0.78
+        creased(lambda: F.whorl(
+            P.tint, rnd, 0.74 + 0.42 * t ** 1.6 + rnd.uniform(-0.09, 0.09) * (0.4 if guard else 1),
+            (0.26 + 0.24 * t) if not guard else 0.60,
+            0.05 + (1.0 if guard else 0.90) * t ** 0.95 + rnd.uniform(-0.05, 0.05) * (1 - t), phi=phi, r0=0.02 + 0.12 * t,
+            lift=-0.12 - 0.2 * t, close=0.85 * (1 - t) + 0.45 * (1 - o) * t, curl=rnd.uniform(0.1, 0.9) * t, spiral=0.035,
+            ruffle=0.034 if not guard else 0.030, organic=0.055, freq=2.6 if not guard else 2.0,
+            notch=rnd.uniform(0.0, 0.12) if not guard else rnd.uniform(0, 0.05),
+            shade=lambda u, v, s: 0.55 + 0.45 * min(1, v * 1.15) ** 1.4, nu=22, nv=12), crepe(rnd, 0.008, 4, 1.0))
+        phi += (TAU * 0.3 if guard else F.GOLDEN) + rnd.uniform(-0.3, 0.3)
+    return P
+
+
+def ranunculus(rnd, o):
+    """Tissue-thin petals packed round a green button, loosening toward the rim."""
+    P = F.Parts()
+    N = 60
+    phi = rnd.uniform(0, TAU)
+    for i in range(N):
+        t = i / (N - 1)
+        loose = max(0.0, (t - 0.6) / 0.4)
+        creased(lambda: F.whorl(
+            P.tint, rnd, 0.60 + 0.42 * t ** 1.2 + rnd.uniform(-0.02, 0.02), 0.22 + 0.42 * t ** 0.9,
+            0.07 + 0.95 * t ** (1.02 - 0.1 * o) + rnd.uniform(-0.012, 0.012), phi=phi, r0=0.02 + 0.1 * t, lift=-0.08 - 0.18 * t,
+            close=1.2 * (1 - t) ** 0.8 + 0.10, curl=0.95 * loose ** 1.4 * rnd.uniform(0.6, 1.3), spiral=0.014 + 0.018 * t,
+            ruffle=0.006 + 0.034 * t ** 1.5, organic=0.006 + 0.03 * t, freq=2.8, reflex=0.12 * loose,
+            shade=lambda u, v, s: 0.55 + 0.45 * min(1, v * 1.2) ** 1.6, nu=20, nv=11), crepe(rnd, 0.004, 4, 1.0))
+        phi += F.GOLDEN + rnd.uniform(-0.1, 0.1)
+    F.sphere(P.k(hsl(84, 42, 34)), Vector((0, 0, 0.32)), 0.075, (1, 1, 0.7), 14, 8)
+    return P
+
+
+def spoon(v):
+    """A dahlia ray: narrow at the claw, full above the middle, ending in a soft round point."""
+    return 0.16 + 0.84 * math.sin(math.pi * min(1.0, 0.10 + v * 0.66)) ** 1.1 if v < 0.55 else \
+        (1.0 - ((v - 0.55) / 0.45) ** 2.4 * 0.99) ** 0.62
+
+
+def dahlia(rnd, o):
+    """Ranks of quilled rays, every one folded along its middle, in golden-angle order."""
+    P = F.Parts()
+    N = 150
+    phi0 = rnd.uniform(0, TAU)
+    for i in range(N):
+        t = i / (N - 1)
+        L = 0.20 + 0.94 * t ** 0.78 + rnd.uniform(-0.03, 0.03)
+        creased(lambda: F.petal(
+            P.tint, rnd, L, L * (0.27 - 0.03 * t), shape=spoon, round_top=0.0, nu=8, nv=11,
+            tilt=rad(4 + (70 + 14 * o) * t ** 1.02 + rnd.uniform(-5, 5)), bend=rad(6 + 22 * t + rnd.uniform(-6, 6)),
+            cup=1.75 - 0.75 * t, cupf=lambda v: 1.2 - 0.55 * v, ruffle=0.015, organic=0.05, skew=rnd.uniform(-0.1, 0.1),
+            r0=0.012 + 0.07 * t, lift=-0.17 * t, phi=phi0 + i * F.GOLDEN + rnd.uniform(-0.04, 0.04),
+            shade=lambda u, v, s: 0.42 + 0.58 * min(1.0, v * 1.25) ** 0.9), ribs(rnd, 0.004, 3))
+    return P
+
+
+def chrysanthemum(rnd, o):
+    """A football mum: long narrow rays that curve up and in, loosest at the rim."""
+    P = F.Parts()
+    N = 210
+    phi0 = rnd.uniform(0, TAU)
+    hw = lambda v: 0.42 + 0.58 * min(1, v * 1.8) ** 0.7 if v < 0.8 else (1 - ((v - 0.8) / 0.2) ** 2 * 0.98) ** 0.5
+    for i in range(N):
+        t = i / (N - 1)
+        L = 0.24 + 0.86 * t ** 0.72 + rnd.uniform(-0.05, 0.05)
+        F.petal(P.tint, rnd, L, 0.036 + 0.052 * t ** 0.6, shape=hw, round_top=0.0, nu=5, nv=10,
+                tilt=rad(4 + (78 + 12 * o) * t ** 0.92 + rnd.uniform(-5, 5)),
+                bend=rad(-52 + 34 * t + rnd.uniform(-14, 14)), cup=1.35 - 0.35 * t, ruffle=0.0, organic=0.10,
+                r0=0.012 + 0.07 * t, lift=-0.14 * t, phi=phi0 + i * F.GOLDEN + rnd.uniform(-0.06, 0.06),
+                shade=lambda u, v, s: 0.40 + 0.60 * min(1.0, v * 1.15) ** 1.1)
+    return P
+
+
+def zinnia(rnd, o):
+    """Shingled round-tipped rays round a brown cone crowned with gold stars."""
+    P = F.Parts()
+    for k in range(6):
+        t, n = k / 5, 17 - k
+        for i in range(n):
+            creased(lambda: F.petal(
+                P.tint, rnd, (1.0 - 0.14 * k) * rnd.uniform(0.95, 1.05), 0.235 - 0.022 * k, shape='obovate', round_top=0.0,
+                tilt=rad(88 - (36 + 10 * (1 - o)) * t + rnd.uniform(-5, 5)), bend=rad(rnd.uniform(4, 24)),
+                cup=0.45, ruffle=0.03, organic=0.07, r0=0.18 - 0.03 * k, lift=0.032 * k, skew=rnd.uniform(-0.1, 0.1),
+                phi=(i + 0.5 * (k % 2)) * TAU / n + rnd.uniform(-0.06, 0.06), nu=12, nv=11,
+                shade=lambda u, v, s: 0.42 + 0.58 * min(1, v * 1.3)), ribs(rnd, 0.006, 3, 0.2))
+    F.dome(P.k(hsl(20, 50, 16)), 0.17, 0.15, z0=0.1)
+    for i in range(1, 90):
+        rr, a = math.sqrt(i / 90) * 0.15, i * F.GOLDEN
+        F.sphere(P.k(hsl(14, 58, 24) if i % 3 else hsl(28, 60, 34)), Vector((rr * math.cos(a), rr * math.sin(a), 0.1 + F.dome_z(0.17, 0.15, 0, rr))),
+                 0.012, (1, 1, 2.0), 5, 3)
+    for i in range(18):
+        a, rr = i * TAU / 18 + rnd.uniform(-0.1, 0.1), 0.15 + rnd.uniform(-0.02, 0.02)
+        vs = []
+        for j in range(5):
+            vs += F.petal(P.k(hsl(46, 95, 54)), rnd, 0.046, 0.014, shape='lance', tilt=rad(58), r0=0.004, phi=j * TAU / 5, nu=3, nv=3)
+        F.orient(vs, Vector((rr * math.cos(a), rr * math.sin(a), 0.2)), Vector((math.cos(a) * 0.5, math.sin(a) * 0.5, 1)))
+    return P
+
+
+def scabiosa(rnd, o):
+    """A lacy ruff of lobed rays, two deep, round a pincushion of small florets."""
+    P = F.Parts()
+    for ring_, (n, L, tl, r0) in enumerate(((10, 0.74, 84, 0.34), (10, 0.52, 64, 0.32))):
+        for i in range(n):
+            creased(lambda: F.petal(
+                P.tint, rnd, L * rnd.uniform(0.86, 1.10), L * rnd.uniform(0.36, 0.44), shape='wedge', round_top=0.35, teeth=0.17,
+                tilt=rad(tl + rnd.uniform(-9, 9)), bend=rad(rnd.uniform(-4, 30)), cup=rnd.uniform(0.0, 0.7), ruffle=0.11, organic=0.12,
+                skew=rnd.uniform(-0.2, 0.2), r0=r0, lift=0.03 * ring_, phi=(i + 0.5 * ring_) * TAU / n + rnd.uniform(-0.1, 0.1),
+                nu=20, nv=13, shade=lambda u, v, s: 0.55 + 0.45 * v), crepe(rnd, 0.016, 6))
+    R, H = 0.36, 0.20
+    F.dome(P.k(hsl(92, 24, 34)), R, H, z0=-0.02, rings=5, segs=20)
+    for i in range(1, 120):
+        q = math.sqrt(i / 120)
+        rr, a = q * R, i * F.GOLDEN
+        pos = Vector((rr * math.cos(a), rr * math.sin(a), F.dome_z(R, H, 0.0, rr)))
+        nrm = Vector((pos.x * 1.4, pos.y * 1.4, 0.5)).normalized()
+        if q < 0.45:      # still in bud
+            vs = F.sphere(P.k(hsl(96, 26, 62)), Vector((0, 0, 0.012)), 0.021, (1, 1, 1.3), 6, 4)
+            F.orient(vs, pos, nrm)
+            continue
+        vs, sz = [], 0.05 + 0.05 * q
+        for j in range(4):
+            vs += F.petal(P.tint, rnd, sz, sz * 0.62, shape='round', tilt=rad(52 + rnd.uniform(-12, 12)), cup=0.4, r0=0.005,
+                          phi=j * TAU / 4, nu=4, nv=3, shade=lambda u, v, s: 0.72 + 0.2 * v)
+        M = F.orient(vs, pos, nrm, rnd.uniform(0, TAU))
+        for _ in range(2):
+            tip = M @ Vector((rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02), rnd.uniform(0.07, 0.12)))
+            F.tube(P.k(hsl(50, 26, 88)), [pos, tip], 0.004, 0.003, 3)
+            F.sphere(P.k(hsl(300, 14, 78)), tip, 0.0105, (1.4, 1, 1), 5, 3)
+    return P
+
+
+def old(name, res=1.0, crease=None):
+    """One of flowers.py's builders, at its own mesh density, with a relief pressed into its petals."""
+    def fn(rnd, o):
+        F.RES = res
+        try:
+            P = creased(lambda: F.FLOWERS[name][0](rnd, o)[0], crease(rnd)) if crease else F.FLOWERS[name][0](rnd, o)[0]
+        finally:
+            F.RES = 1.0
+        return P
+    return fn
+
+
+def calla(rnd, o):
+    """flowers.py's spathe, marked as thin so light comes through it."""
+    P = F.FLOWERS['calla'][0](rnd, o)[0]
+    bm = P.tint
+    col, uvl = bm.loops.layers.color.verify(), bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        f.material_index = 1
+        for loop in f.loops:
+            loop[col] = (loop[col][0], 0.4, 0.35, 0.75)
+            loop[uvl].uv = (loop[uvl].uv[0] / 1.6, loop[uvl].uv[1] / 1.5)
+    return P
+
+
+soft = lambda amp, f=6: (lambda rnd: crepe(rnd, amp, f, 1.0))
+rib = lambda amp, n=3, tip=0.0: (lambda rnd: ribs(rnd, amp, n, tip))
 # name -> (builder, [openness of each variant])
 FLOWERS = {
     'poppy': (poppy, (0.95, 0.55, 0.8)), 'sunflower': (sunflower, (1, 1)), 'cosmos': (cosmos, (0.9, 0.5)),
     'orchid': (orchid, (1, 1)), 'lavender': (old('lavender'), (1,)),
+    'rose': (rose, (0.35, 0.75, 1.0)), 'peony': (peony, (0.6, 0.9)),
+    'dahlia': (dahlia, (0.6,)), 'lily': (old('lily', 1.2, rib(0.006, 4)), (0.5, 0.8)),
+    'hydrangea': (old('hydrangea', 0.6), (1, 1)), 'protea': (old('protea', 0.8, rib(0.004, 3)), (0.7,)),
+    'chrysanthemum': (chrysanthemum, (0.6,)), 'ranunculus': (ranunculus, (0.6, 0.9)),
+    'anemone': (old('anemone', 1.5, rib(0.008, 6)), (0.8, 0.45)), 'daisy': (old('daisy', 1.0, rib(0.006, 2)), (0.9, 0.5)),
+    'tulip': (old('tulip', 1.0, rib(0.006, 4)), (0.3, 0.6)), 'gerbera': (old('gerbera', 1.0, rib(0.006, 2)), (1, 1)),
+    'carnation': (old('carnation', 0.85, soft(0.006, 6)), (0.7,)), 'lisianthus': (old('lisianthus', 1.0, soft(0.012, 5)), (0.8, 0.4)),
+    'alstroemeria': (old('alstroemeria', 1.0, rib(0.005, 4)), (0.7, 0.4)), 'zinnia': (zinnia, (0.8,)),
+    'scabiosa': (scabiosa, (0.8, 1)), 'calla': (calla, (0.6, 0.2)),
+    'delphinium': (old('delphinium', 1.0, soft(0.004, 5)), (1,)), 'stock': (old('stock', 0.75, soft(0.004, 5)), (1,)),
+    'snapdragon': (old('snapdragon', 1.2), (1,)), 'gladiolus': (old('gladiolus', 1.0, rib(0.005, 3)), (1,)),
 }
-SPRIGS = ('olive', 'ruscus', 'breath', 'berries')
+SPRIGS = ('olive', 'ruscus', 'breath', 'berries', 'eucalyptus', 'fern')
 
 
 # ------------------------------------------------------------- output
@@ -337,23 +543,24 @@ def write(name, parts):
     head, blob, tris = [], b'', 0
     for kind, rgb, (co, no, uv, col, tri) in parts:
         s = float(np.abs(co).max()) or 1.0
-        v = np.zeros(len(co), np.dtype([('p', '<i2', 4), ('n', 'i1', 4), ('t', '<u2', 2), ('c', 'u1', 4)]))
-        v['p'][:, :3] = np.round(co / s * 32767)
-        v['n'][:, :3] = np.round(no * 127)
-        v['t'] = np.round(np.clip(uv, 0, 1) * 65535)
-        v['c'] = np.round(np.clip(col, 0, 1) * 255)
+        def column(x, t):
+            x = np.asarray(x).astype(np.int64)
+            d = np.diff(x, prepend=0).astype(t)   # wraps round, as the page's sums do
+            return d.view('u1').reshape(len(d), -1).T.tobytes()
         wide = len(co) > 65535
-        idx = tri.astype('<u4' if wide else '<u2').tobytes()
-        idx += b'\0' * (-len(idx) % 4)
+        cols = [column(np.round(co[:, i] / s * 32767), '<u2') for i in range(3)]
+        cols += [column(np.round(no[:, i] * 127), 'u1') for i in range(3)]
+        cols += [column(np.round(np.clip(uv[:, i], 0, 1) * 65535), '<u2') for i in range(2)]
+        cols += [column(np.round(np.clip(col[:, i], 0, 1) * 255), 'u1') for i in range(4)]
+        cols.append(column(tri, '<u4' if wide else '<u2'))
         head.append({'kind': kind, 'rgb': rgb and [round(x, 4) for x in srgb(rgb)], 'scale': s, 'verts': len(co),
                      'index': len(tri), 'wide': wide})
-        blob += v.tobytes() + idx
+        blob += b''.join(cols)
         tris += len(tri) // 3
     js = json.dumps(head).encode()
-    js += b' ' * (-len(js) % 4)
-    path = os.path.join(OUT, name + '.bin')
+    path = os.path.join(OUT, name + '.bin')   # not .gz, or some hosts would unpack it on the way
     with open(path, 'wb') as f:
-        f.write(struct.pack('<I', len(js)) + js + blob)
+        f.write(gzip.compress(struct.pack('<I', len(js)) + js + blob, 9, mtime=0))
     print(f'{name}: {tris} triangles, {os.path.getsize(path) // 1024} KB', flush=True)
 
 
@@ -389,13 +596,14 @@ def main(names):
             for i, o in enumerate(opens):
                 write(f'{name}-{i}', collect(fn(random.Random(f'live:{name}:{i}'), o)))
         elif name == 'wrap':
-            parts = []
-            for layer, P in wrap_layers(random.Random('wrap:0')).items():
-                if layer == 'stems':
-                    parts += collect(P)
-                else:
-                    parts.append((layer, None, arrays(P.tint, None)))
-            write('wrap-0', parts)
+            for i in range(3):
+                parts = []
+                for layer, P in wrap_layers(random.Random(f'wrap:{i}')).items():
+                    if layer == 'stems':
+                        parts += collect(P)
+                    else:
+                        parts.append((layer, None, arrays(P.tint, None)))
+                write(f'wrap-{i}', parts)
         else:
             for i in range(2):
                 P = (breath if name == 'sprig-breath' else W.SPRIGS[name[6:]])(random.Random(f'live:{name}:{i}'))

@@ -1,46 +1,24 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bouquet, live light (prototype)</title>
 <style>html,body{margin:0;height:100%;background:#8f8275;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .9s}canvas.on{opacity:1}canvas:active{cursor:grabbing}
+#c{width:100vw;height:100vh;height:100dvh;touch-action:pan-y;cursor:grab}canvas{display:block;width:100%;height:100%}
 #s{position:fixed;inset:0;display:grid;place-items:center;font:16px/1.5 Georgia,serif;color:#f6eee4;text-align:center;padding:24px;transition:opacity .5s;pointer-events:none}</style>
-<canvas id="c" role="img" aria-label="A bouquet of poppies, sunflowers, cosmos and orchids. Drag to turn it."></canvas><div id="s" role="status">Gathering the flowers</div>
+<div id="c" role="img" aria-label="A bouquet. Drag to turn it."></div><div id="s" role="status">Gathering the flowers</div>
+<script src="/vendor/fflate/fflate.min.js"></script>
 <script src="/flowers.js"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
 <script type="module">
-import { mount } from './live.js';
-const q = new URLSearchParams(location.search), code = q.get('c') || 'AAABcD3fGh1jKlM';
-const canvas = document.getElementById('c'), note = document.getElementById('s');
-const phone = Math.min(innerWidth, innerHeight) < 600;
+// one bouquet on its own: ?c=<code>&size=few|many&paper=0-5. ?hold draws nothing until asked (tests)
+import { mount, view } from './live.js';
+const q = new URLSearchParams(location.search), code = q.get('c') || 'AAABcD3fGh1jKlM', host = document.getElementById('c'), note = document.getElementById('s');
+const opts = { size: q.get('size') || undefined, paper: +(q.get('paper') || 0), wall: Bouquet.render(code, { rendered: true }).bg };
+if (q.has('dpr')) opts.dpr = +q.get('dpr');
 const fail = (e) => { note.style.opacity = 1; note.textContent = 'This bouquet could not be drawn on this device.'; console.error(e); };
-let b;
-try { b = window.bouquet = mount(canvas, code, { ...(q.has('dpr') ? { dpr: +q.get('dpr') } : {}), shadow: phone ? 1536 : 2048 }); } catch (e) { fail(e); }
-if (b) b.ready.then(() => {
-  window.bouquetReady = true; note.style.opacity = 0; canvas.classList.add('on');
-  if (q.has('hold')) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAX = +(q.get('rounds') || (phone ? 64 : 96)), OPEN = 3600;
-  let t0 = performance.now(), yaw = 0, pitch = 0, wantY = 0, wantP = 0, held = null, last = t0, air = still ? 0 : 1, hidden = false, asked = 0;
-  const stats = window.bouquetStats = { frames: 0, ms: 0 };
-  const wake = () => { if (!asked && !hidden) { last = performance.now(); asked = requestAnimationFrame(frame); } };
-  function frame(now) {
-    asked = 0;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; stats.frames++; stats.ms += dt * 1000;
-    const t = still ? 1 : Math.min(1, (now - t0) / OPEN);
-    yaw += (wantY - yaw) * (1 - Math.exp(-dt * 7)); pitch += (wantP - pitch) * (1 - Math.exp(-dt * 7));
-    if (!held) { wantY *= Math.exp(-dt * 1.1); wantP *= Math.exp(-dt * 1.1); if (t >= 1) air *= Math.exp(-dt * 1.5); }
-    const moving = t < 1 || held || Math.abs(yaw - wantY) > 5e-4 || Math.abs(wantY) > 1.5e-3 || Math.abs(wantP) > 1.5e-3 || air > 0.02;
-    if (moving) { b.pose({ t, clock: now / 1000, air, yaw: yaw - 0.5 * Math.pow(1 - t, 3), pitch }); b.restart(); b.step(1); wake(); }
-    else { // at rest: put it exactly where the picture has it, then let the light settle
-      if (yaw || air) { yaw = pitch = wantY = wantP = air = 0; b.pose({}); b.restart(); }
-      if (b.rounds < MAX) { b.step(1); wake(); }
-    }
-  }
-  canvas.addEventListener('pointerdown', (e) => { held = { x: e.clientX, y: e.clientY, a: wantY, b: wantP }; canvas.setPointerCapture(e.pointerId); air = still ? 0 : Math.max(air, 0.6); wake(); });
-  canvas.addEventListener('pointermove', (e) => { if (held) { wantY = Math.max(-0.45, Math.min(0.45, held.a + (e.clientX - held.x) * 0.005)); if (e.pointerType !== 'touch') wantP = Math.max(-0.2, Math.min(0.25, held.b + (e.clientY - held.y) * 0.002)); wake(); } });
-  for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { held = null; wake(); });
-  addEventListener('resize', () => { b.resize(); wake(); });
-  document.addEventListener('visibilitychange', () => { hidden = document.hidden; wake(); });
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); hidden = true; fail('context lost'); });
-  wake();
-}).catch(fail);
+try {
+  if (q.has('hold')) {
+    const c = document.createElement('canvas'); host.append(c);
+    const b = window.bouquet = mount(c, code, opts);
+    b.ready.then(() => { note.style.opacity = 0; window.bouquetReady = true; }).catch(fail);
+  } else window.liveView = view(host, code, { ...opts, onReady: () => { note.style.opacity = 0; window.bouquetReady = true; }, onFail: fail });
+} catch (e) { fail(e); }
 </script></html>
