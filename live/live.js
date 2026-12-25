@@ -591,11 +591,14 @@ export function view(host, code, { hand = host, open = true, onReady, onFail, ..
   const OPEN = 3600, HOLD = 8, stats = { frames: 0, ms: 0 };
   let MAX = phone ? 64 : 96, t0 = 0, last = 0, asked = 0, gone = false, ready = false, resting = false;
   let yaw = 0, pitch = 0, wantY = 0, wantP = 0, held = null, turned = false, air = still ? 0 : 1, opening = open && !still;
-  const wake = () => { if (!asked && !gone && ready && !document.hidden) { last = performance.now(); asked = requestAnimationFrame(frame); } };
+  // (time is counted from one frame to the next; `last` is 0 after a pause)
+  const wake = () => { if (!asked && !gone && ready && !document.hidden) asked = requestAnimationFrame(frame); };
   function frame(now) {
     asked = 0;
     if (gone) return;
-    const dt = Math.min(0.05, Math.max(0, now - last) / 1000), raw = now - last; last = now;
+    const raw = last ? Math.max(0, now - last) : 16, dt = Math.min(0.05, raw / 1000);
+    last = now;
+    if (!t0) t0 = now;   // the opening starts when it is first seen
     if (opening) {
       stats.frames++; stats.ms += raw;
       // a slow device: skip to the open bouquet and let it settle, with fewer drawings
@@ -604,7 +607,7 @@ export function view(host, code, { hand = host, open = true, onReady, onFail, ..
     const t = opening ? Math.min(1, (now - t0) / OPEN) : 1;
     if (t >= 1) opening = false;
     yaw += (wantY - yaw) * (1 - Math.exp(-dt * 7)); pitch += (wantP - pitch) * (1 - Math.exp(-dt * 7));
-    if (!held) { wantY *= Math.exp(-dt * 1.1); wantP *= Math.exp(-dt * 1.1); if (t >= 1) air *= Math.exp(-dt * 1.6); }
+    if (!held) { const calm = Math.min(0.5, raw / 1000); wantY *= Math.exp(-calm * 1.1); wantP *= Math.exp(-calm * 1.1); if (t >= 1) air *= Math.exp(-calm * 1.6); }
     if (t < 1 || held || Math.abs(yaw - wantY) > 5e-4 || Math.abs(wantY) > 1.5e-3 || Math.abs(wantP) > 1.5e-3 || air > 0.02) {
       resting = false;
       b.soft(0.0045);
@@ -613,6 +616,7 @@ export function view(host, code, { hand = host, open = true, onReady, onFail, ..
     } else { // at rest: exactly where the picture has it. The last moving frame stays up until the light has begun to settle
       if (!resting) { resting = true; yaw = pitch = wantY = wantP = air = 0; b.soft(0); b.pose({}); b.restart(); }
       if (b.rounds < MAX) { b.step(1, b.rounds + 1 < HOLD); wake(); }
+      if (!asked) last = 0;
     }
   }
   const down = (e) => { if (e.button) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY, a: wantY, b: wantP }; turned = false; };
@@ -631,7 +635,8 @@ export function view(host, code, { hand = host, open = true, onReady, onFail, ..
   hand.addEventListener('pointerdown', down); hand.addEventListener('pointermove', move);
   hand.addEventListener('pointerup', up); hand.addEventListener('pointercancel', up);
   hand.addEventListener('click', tap, true);
-  document.addEventListener('visibilitychange', wake);
+  const seen = () => { last = 0; wake(); };
+  document.addEventListener('visibilitychange', seen);
   canvas.addEventListener('webglcontextlost', lost);
   let w0 = canvas.clientWidth, h0 = canvas.clientHeight;
   const watch = new ResizeObserver(() => {
@@ -645,13 +650,13 @@ export function view(host, code, { hand = host, open = true, onReady, onFail, ..
     hand.removeEventListener('pointerdown', down); hand.removeEventListener('pointermove', move);
     hand.removeEventListener('pointerup', up); hand.removeEventListener('pointercancel', up);
     hand.removeEventListener('click', tap, true);
-    document.removeEventListener('visibilitychange', wake);
+    document.removeEventListener('visibilitychange', seen);
     canvas.removeEventListener('webglcontextlost', lost);
     b.dispose(); canvas.remove();
   }
   const done = b.ready.then(() => {
     if (gone) return;
-    ready = true; t0 = performance.now();
+    ready = true;
     if (!opening) { air = 0; }
     b.pose({ t: opening ? 0 : 1 });
     if (onReady) onReady();
