@@ -40,7 +40,9 @@
   @media (prefers-reduced-motion: reduce) { .bouquet { animation: none; } }
 
   /* compose */
-  #compose { min-height: 100vh; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 2rem; max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .by { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 1100px; height: 4rem; margin: 0 auto; padding: 0 2rem; font-size: 1rem; }
+  .by a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
+  #compose { min-height: calc(100vh - 8rem); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 2rem; max-width: 1100px; margin: 0 auto; padding: 2rem; }
   #compose .words { max-width: 440px; justify-self: end; width: 100%; }
   h1 { font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 .4rem; letter-spacing: -.01em; }
   .lede { color: var(--soft); font-size: 1.08rem; line-height: 1.5; margin: 0 0 1.6rem; }
@@ -56,7 +58,7 @@
   button { font: inherit; font-size: .95rem; cursor: pointer; border: 0; border-radius: 999px; padding: .6rem 1.2rem; background: var(--ink); color: var(--bg); transition: background .6s ease, color .6s ease, opacity .2s; }
   button:hover { opacity: .85; }
   .note { color: var(--soft); font-size: .88rem; line-height: 1.5; margin: 1rem .2rem 0; }
-  #compose .bouquet { width: 100%; max-height: 92vh; aspect-ratio: 4 / 5; justify-self: start; }
+  #compose .bouquet { width: 100%; max-height: calc(100vh - 12rem); aspect-ratio: 4 / 5; justify-self: start; }
   .placeholder { display: grid; place-items: center; height: 100%; box-sizing: border-box; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; border: 1.5px dashed var(--line); border-radius: 24px; }
   .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
   .makebtn:disabled { opacity: .35; cursor: default; }
@@ -72,9 +74,10 @@
   .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
   .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
   @media (max-width: 780px) {
-    #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 1.4rem; }
+    #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .6rem 1.4rem 1.4rem; }
+    .by { padding: 0 1.4rem; }
     #compose .words { justify-self: center; }
-    #compose .bouquet { justify-self: center; max-width: 480px; }
+    #compose .bouquet { justify-self: center; max-width: 480px; max-height: 92vh; }
   }
 
   /* view */
@@ -163,6 +166,7 @@
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
   @keyframes breathe { 50% { opacity: .7; } }
   @media (max-width: 560px) {
+    .by .wide { display: none; } /* phones: just the name and LinkedIn */
     #view { --foot: 12rem; }
     #view:has(#hint[hidden]) { --foot: 6.2rem; }
     #view footer { padding: .8rem 1.1rem; }
@@ -202,6 +206,8 @@
 </style>
 </head>
 <body>
+  <!-- who made it: above and below the page where bouquets are made, never on a bouquet someone receives -->
+  <header class="by" hidden><span><span class="wide">Built by </span>Caleb Sakala</span><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener"><span class="wide">Find me on&nbsp;</span>LinkedIn</a></header>
   <main id="compose" hidden>
     <div class="words">
       <h1>Say it with flowers.</h1>
@@ -235,6 +241,8 @@
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will appear here.</div></div>
   </main>
+
+  <footer class="by" hidden><span>Caleb Sakala</span><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener">LinkedIn</a></footer>
 
   <main id="view" hidden>
     <div class="bouquet" id="stage"></div>

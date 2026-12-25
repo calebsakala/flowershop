@@ -327,6 +327,7 @@
     });
   } else {
     $('compose').hidden = false;
+    for (const bar of document.querySelectorAll('.by')) bar.hidden = false;
     const msg = $('msg');
     let latest = 0, current = null, style = 'real';
     const setLink = () => {
