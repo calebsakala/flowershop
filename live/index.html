@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bouquet, live light (prototype)</title>
+<style>html,body{margin:0;height:100%;background:#8f8275;overflow:hidden}
+#c{width:100vw;height:100vh;height:100dvh;touch-action:pan-y;cursor:grab}canvas{display:block;width:100%;height:100%}
+#s{position:fixed;inset:0;display:grid;place-items:center;font:16px/1.5 Georgia,serif;color:#f6eee4;text-align:center;padding:24px;transition:opacity .5s;pointer-events:none}</style>
+<div id="c" role="img" aria-label="A bouquet. Drag to turn it."></div><div id="s" role="status">Gathering the flowers</div>
+<script src="/vendor/fflate/fflate.min.js"></script>
+<script src="/flowers.js"></script>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type="module">
+// one bouquet on its own: ?c=<code>&size=few|many&paper=0-5. ?hold draws nothing until asked (tests)
+import { mount, view } from './live.js';
+const q = new URLSearchParams(location.search), code = q.get('c') || 'AAABcD3fGh1jKlM', host = document.getElementById('c'), note = document.getElementById('s');
+const opts = { size: q.get('size') || undefined, paper: +(q.get('paper') || 0), wall: Bouquet.render(code, { rendered: true }).bg };
+if (q.has('dpr')) opts.dpr = +q.get('dpr');
+const fail = (e) => { note.style.opacity = 1; note.textContent = 'This bouquet could not be drawn on this device.'; console.error(e); };
+try {
+  if (q.has('hold')) {
+    const c = document.createElement('canvas'); host.append(c);
+    const b = window.bouquet = mount(c, code, opts);
+    b.ready.then(() => { note.style.opacity = 0; window.bouquetReady = true; }).catch(fail);
+  } else window.liveView = view(host, code, { ...opts, onReady: () => { note.style.opacity = 0; window.bouquetReady = true; }, onFail: fail });
+} catch (e) { fail(e); }
+</script></html>

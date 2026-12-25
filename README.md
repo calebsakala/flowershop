@@ -4,6 +4,7 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
+- `live/`: the realistic style, drawn live over the pictures (see below)
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `vercel.json`: sends every path to `index.html`
@@ -22,9 +23,9 @@ It is a static site with no build step. Any host works as long as unknown paths 
 
 There are 27 kinds: roses, peonies, dahlias, sunflowers, lilies, hydrangeas, king proteas, chrysanthemums, ranunculus, anemones, poppies, daisies, cosmos, tulips, spray roses, gerberas, carnations, lisianthus, alstroemeria, zinnias, scabiosa, orchids, calla lilies, lavender, delphinium, stock, snapdragons and gladioli. Each has its natural colour range and its meaning in the language of flowers. The meanings are shown on the note.
 
-Every flower is generated from code in Blender (no hand modelling). Petals render in neutral grey (`<flower>-<n>.webp`) and are recoloured to the bouquet's palette with an SVG gradient-map filter. Parts with their own colour, such as centres, stamens and stems, go in a separate layer (`<flower>-<n>-k.webp`). Add `?flat` to the URL for the original hand-drawn SVG flowers.
+Every flower is generated from code in Blender (no hand modelling). Petals (`<flower>-<n>.webp`) render without a colour of their own: the red, green and blue channels hold the same petal in a pale, a middling and a strong pigment, light shining through and bouncing between the petals included. An SVG filter in `flowers.js` (`tintFilter`) works out from those three what the petal looks like in any colour of the palette and grades it (`LIGHT`, `VIVID`, `PRINT`), so a red rose gets the deep heart a red rose has and a cream one stays luminous. `PIGMENTS` and `PACK` must be the same in `blender/flowers.py` and `flowers.js`. Parts with their own colour, such as centres, stamens and stems, go in a separate layer (`<flower>-<n>-k.webp`). Add `?flat` to the URL for the original hand-drawn SVG flowers.
 
-Flowers seen from above also have three-quarter views (`<flower>-t<d>-<n>.webp`): the same flower tipped over to face one of five directions, under the same light. `flowers.js` gives these to the heads around the edge of the bouquet, so they turn outward as they do in a real bunch. Which view a head gets depends only on where it sits, so links keep their bouquets.
+Flowers seen from above also have three-quarter views (`<flower>-t<d>-<n>.webp`): the same flower tipped over to face one of five directions, under the same light. `flowers.js` gives these to the heads around the edge of the bouquet, so they turn outward as they do in a real bunch. Which view a head gets depends only on where it sits, so links keep their bouquets. A few extra sprigs of greenery fill the gaps in front of the stems; they have a random generator of their own (`fill:<code>`), for the same reason.
 
 `blender/wrap.py` renders the rest: the creased paper wrap and tissue, the satin ribbon, the stem ends (`wrap-*-<n>.webp`, the size of the whole canvas) and the greenery (`sprig-*-<n>.webp`).
 
@@ -43,7 +44,7 @@ pip install --target ./pylib pillow
 PYTHONPATH=./pylib DEVICE=GPU blender -b --python-use-system-env --python blender/flowers.py -- rose daisy
 ```
 
-Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `OUT_DIR`, `GPU_TYPE`) are described at the top of each script.
+Other settings (`SIZE`, `SAMPLES`, `VIEWS`, `THREADS`, `OUT_DIR`, `RAW_DIR`, `GPU_TYPE`) are described at the top of each script.
 
 ## Two styles
 
@@ -56,6 +57,19 @@ blender -b --python blender/export.py -- [rose wrap fern ...]
 ```
 
 If WebGL is missing or the models fail to load, an Ink link shows the rendered pictures instead. `/3d.html?c=<code>` shows the ink drawing on its own.
+
+## The realistic style, live
+
+Realistic bouquets are drawn live as one three.js scene (`live/live.js`), so flowers shade and light each other. Heads, spikes and greenery stand exactly where `flowers.js` puts them. While the bouquet opens or is dragged, each frame is drawn from four lights with blurred shadows. At rest the page draws it again and again, every time lit from another point of the window, the sky or the sun behind, with its own shadow map, and averages the drawings: soft shadows, light through petals, smooth edges and a little depth of field. Then it stops, so a resting bouquet uses no power. It runs entirely in the browser; there is no server.
+
+The pictures in `assets/` are still loaded underneath and show instead if WebGL 2 is missing, the drawing fails, or the models are slow to arrive. Add `?pictures` to a link to see only them. `?flat` and Ink are unchanged.
+
+`blender/live.py` builds the models (`live/models/`, about 5 MB for all of them; a page fetches only the kinds it needs). It reuses builders from `flowers.py` and `wrap.py` and has its own for the flowers that needed more shape. The file format is described at the top. No rendering is involved:
+
+    python blender/live.py                # everything, under a minute
+    python blender/live.py rose wrap      # just these
+
+A new kind of flower needs a line in `FLOWERS` in `blender/live.py` and, if it has more than one model, in `VARIANTS` in `live/live.js`. `/live/index.html?c=<code>&size=many&paper=1` shows one bouquet on its own.
 
 ## Checks
 
