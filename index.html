@@ -166,7 +166,6 @@
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
   @keyframes breathe { 50% { opacity: .7; } }
   @media (max-width: 560px) {
-    .by .wide { display: none; } /* phones: just the name and LinkedIn */
     #view { --foot: 12rem; }
     #view:has(#hint[hidden]) { --foot: 6.2rem; }
     #view footer { padding: .8rem 1.1rem; }
@@ -207,7 +206,7 @@
 </head>
 <body>
   <!-- who made it: above and below the page where bouquets are made, never on a bouquet someone receives -->
-  <header class="by" hidden><span><span class="wide">Built by </span>Caleb Sakala</span><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener"><span class="wide">Find me on&nbsp;</span>LinkedIn</a></header>
+  <header class="by" hidden><span>Built by <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a></span></header>
   <main id="compose" hidden>
     <div class="words">
       <h1>Say it with flowers.</h1>
