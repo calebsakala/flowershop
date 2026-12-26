@@ -561,6 +561,14 @@
     calla: { v: 4, w: 1.82, tint: 1, keep: 1, side: 1 },
     snapdragon: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
     gladiolus: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+    hibiscus: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    lotus: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    iris: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    daffodil: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    forgetmenot: { v: 4, w: 2.2, tint: 1, keep: 1, t: 2 },
+    marigold: { v: 4, w: 2.2, tint: 1, t: 2 },
+    hyacinth: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
+    cherry: { v: 4, w: 1.75, h: 4.37, tint: 1, keep: 1, side: 1 },
   };
   const LEAN_DIRS = [-72, -36, 0, 36, 72], LEAN_FROM = 0.58;
   const hslRgb = (c) => {
@@ -650,6 +658,14 @@
     stock: K('spike', [26, 32], 'stock', 'lasting beauty', 'white blush pink lilac purple cream', null),
     snapdragon: K('spike', [26, 32], 'snapdragons', 'grace under pressure', 'pink yellow white coral orange burgundy hotpink', null),
     gladiolus: K('spike', [26, 32], 'gladioli', 'strength of character', 'red coral pink white yellow orange purple', null),
+    hibiscus: K('hero', [68, 84], 'hibiscus', 'delicate beauty', 'red hotpink coral pink yellow orange white', cosmos),
+    lotus: K('hero', [70, 86], 'lotus', 'serenity', 'pink blush white hotpink', dahlia),
+    iris: K('second', [46, 58], 'irises', 'hope', 'purple blue lilac lavender yellow white', lily),
+    daffodil: K('second', [44, 56], 'daffodils', 'new beginnings', 'yellow white cream butter', lily),
+    forgetmenot: K('second', [38, 48], 'forget-me-nots', 'true love', 'blue sky pink white', daisy),
+    marigold: K('second', [40, 52], 'marigolds', 'warmth', 'orange yellow butter', dahlia),
+    hyacinth: K('spike', [26, 32], 'hyacinths', 'constancy', 'blue purple lilac pink white blush', null),
+    cherry: K('spike', [28, 34], 'cherry blossom', 'the beauty of a moment', 'blush pink white', null),
   };
   const FILLER_MEANING = { "baby's breath": 'everlasting love', eucalyptus: 'protection', olive: 'peace', fern: 'sincerity', ruscus: 'welcome' };
 
@@ -990,6 +1006,8 @@
         stock: { count: 12, size: 0.66, spread: 0.75, floret: 'open', eye: [48, 80, 70], stem: adj(stemGreen, 0, 0, 6) },
         snapdragon: { count: 14, size: 0.6, spread: 0.7, floret: 'bell', stem: adj(stemGreen, 0, 0, 6) },
         gladiolus: { count: 9, size: 0.8, spread: 0.8, floret: 'open', eye: [50, 40, 94], stem: adj(stemGreen, 0, 0, 6) },
+        hyacinth: { count: 18, size: 0.6, spread: 0.85, floret: 'bell', stem: adj(stemGreen, 0, 0, 6) },
+        cherry: { count: 10, size: 0.62, spread: 0.85, floret: 'open', eye: [44, 80, 62], stem: [14, 26, 28] },
       }[spikeKind];
       const drawn = spike(ctx, rng, s.r, s.c, o); // always drawn: keeps the random sequence stable
       const img = renderedHead(spikeKind, s.r, s.c, 's' + s.x + s.y);

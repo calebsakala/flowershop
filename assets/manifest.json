@@ -27,6 +27,13 @@
   "tint": true,
   "variants": 4
  },
+ "cherry": {
+  "aspect": 0.4,
+  "keep": true,
+  "lean": 0,
+  "tint": true,
+  "variants": 4
+ },
  "chrysanthemum": {
   "aspect": 1.0,
   "keep": false,
@@ -35,6 +42,13 @@
   "variants": 6
  },
  "cosmos": {
+  "aspect": 1.0,
+  "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
+ },
+ "daffodil": {
   "aspect": 1.0,
   "keep": true,
   "lean": 2,
@@ -62,6 +76,13 @@
   "tint": true,
   "variants": 4
  },
+ "forgetmenot": {
+  "aspect": 1.0,
+  "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
+ },
  "gerbera": {
   "aspect": 1.0,
   "keep": true,
@@ -76,12 +97,33 @@
   "tint": true,
   "variants": 4
  },
+ "hibiscus": {
+  "aspect": 1.0,
+  "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
+ },
+ "hyacinth": {
+  "aspect": 0.4,
+  "keep": true,
+  "lean": 0,
+  "tint": true,
+  "variants": 4
+ },
  "hydrangea": {
   "aspect": 1.0,
   "keep": true,
   "lean": 2,
   "tint": true,
   "variants": 6
+ },
+ "iris": {
+  "aspect": 1.0,
+  "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
  },
  "lavender": {
   "aspect": 0.4,
@@ -100,6 +142,20 @@
  "lisianthus": {
   "aspect": 1.0,
   "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
+ },
+ "lotus": {
+  "aspect": 1.0,
+  "keep": true,
+  "lean": 2,
+  "tint": true,
+  "variants": 4
+ },
+ "marigold": {
+  "aspect": 1.0,
+  "keep": false,
   "lean": 2,
   "tint": true,
   "variants": 4

@@ -63,11 +63,12 @@ SHAPES = {
     'lance': lambda v: 0.03 + 0.97 * min(1.0, v * 3.2) ** 0.6 * max(0.0, 1 - v ** 2.4) ** 0.75,
     'strap': lambda v: 0.05 + 0.95 * min(1.0, v * 5) ** 0.5,
     'wedge': lambda v: 0.12 + 0.88 * min(1.0, v * 1.05) ** 0.55,
+    'spade': lambda v: 0.20 + 0.80 * math.sin(math.pi / 2 * min(1.0, v / 0.62)) ** 1.5,
 }
 
 
 # where the round end of each shape begins: from here on its outline is half an ellipse
-CAP = {'obovate': 0.5, 'round': 0.42, 'strap': 0.86, 'wedge': 0.8}
+CAP = {'spade': 0.55, 'obovate': 0.5, 'round': 0.42, 'strap': 0.86, 'wedge': 0.8}
 
 
 def grid(nu, nv, cap):
@@ -1497,6 +1498,263 @@ def gladiolus(rnd, o):
     return P, {'centred': False}
 
 
+# ------------------------------------------------------ the third planting
+def iris(rnd, o):
+    """A bearded iris: three broad falls that droop, three standards arching up over the heart."""
+    P = Parts()
+    phi0 = rnd.uniform(0, TAU)
+    gold, pale = hsl(40, 96, 50), hsl(48, 50, 90)
+    for i in range(3):
+        a = phi0 + i * TAU / 3 + rnd.uniform(-0.05, 0.05)
+        petal(P.tint, rnd, 1.24 * rnd.uniform(0.96, 1.04), 0.54, shape='spade', round_top=0.15, tilt=rad(62),
+              bend=rad(52 + 14 * o), cup=-0.22, ruffle=0.13, organic=0.05, r0=0.05, phi=a, nu=30, nv=26,
+              shade=lambda u, v, s_: (0.62 + 0.38 * min(1, v * 1.3)) * (1 - 0.42 * (0.5 + 0.5 * math.cos(u * 40)) * max(0, 1 - v * 1.5)))
+        # the pale throat, its veins, and the beard: a brush of gold hairs along the fall
+        petal(P.k(pale), rnd, 0.66, 0.17, shape='lance', tilt=rad(61), bend=rad(13), cup=0.1, r0=0.06, lift=0.022, phi=a, nu=8, nv=12)
+        out, side = Vector((math.sin(a), -math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
+        for _ in range(150):
+            t = rnd.random()
+            q = out * (0.12 + 0.44 * t) + side * rnd.gauss(0, 0.030 * (1.1 - 0.5 * t)) + Vector((0, 0, 0.06 + 0.225 * t - 0.03 * t * t))
+            tube(P.k(gold), [q, q + (Vector((0, 0, 1)) + out * rnd.uniform(-0.5, 0.5) + side * rnd.uniform(-0.6, 0.6)).normalized() * rnd.uniform(0.06, 0.10)], 0.010, 0.006, 3)
+        # a standard, between two falls, and the style arm that roofs the beard
+        petal(P.tint, rnd, 0.94 * rnd.uniform(0.95, 1.05), 0.40, shape='spade', round_top=0.1, tilt=rad(50 + 8 * o),
+              bend=rad(-52 + rnd.uniform(-8, 8)), cup=0.5, ruffle=0.17, organic=0.10, r0=0.05, lift=0.03,
+              phi=a + math.pi / 3, nu=24, nv=22, shade=lambda u, v, s_: 0.70 + 0.30 * v)
+        petal(P.tint, rnd, 0.40, 0.12, shape='wedge', round_top=0.1, tilt=rad(40), bend=rad(4), cup=-0.5, r0=0.03,
+              lift=0.12, phi=a, nu=10, nv=10, shade=lambda u, v, s_: 0.85 + 0.15 * v)
+    return P, {}
+
+
+def daffodil(rnd, o):
+    """Six overlapping tepals behind a frilled trumpet."""
+    P = Parts()
+    phi0 = rnd.uniform(0, TAU)
+    for ring_ in range(2):
+        for i in range(3):
+            petal(P.tint, rnd, (1.0 - 0.05 * ring_) * rnd.uniform(0.96, 1.04), 0.36, shape='lance', round_top=0.0,
+                  tilt=rad(76 + rnd.uniform(-6, 6)), bend=rad(rnd.uniform(-6, 20)), cup=0.25, ruffle=0.035, organic=0.09, midrib=0.14,
+                  roll=rnd.uniform(-0.2, 0.3), r0=0.10, lift=0.02 * ring_, phi=phi0 + (i + 0.5 * ring_) * TAU / 3 + rnd.uniform(-0.05, 0.05),
+                  nu=18, nv=20, shade=lambda u, v, s_: 0.66 + 0.34 * min(1, v * 1.6))
+    # the trumpet: a tube that flares and frills at the lip
+    cup_c, deep = hsl(32, 100, 48), hsl(46, 90, 46)
+    nu, nv, H = max(24, round(72 * RES)), max(8, round(18 * RES)), 0.50
+    frill, side = wave(rnd), wave(rnd)
+    us, rows = [2 * i / nu - 1 for i in range(nu + 1)], []
+    for j in range(nv + 1):
+        v, row = j / nv, []
+        for u in us:
+            th = math.pi * u
+            c_, s_ = math.cos(th), math.sin(th)
+            lip = max(0.0, (v - 0.72) / 0.28) ** 1.6
+            r = 0.215 + 0.035 * v + 0.14 * lip + 0.006 * math.cos(12 * th) * v + lip * 0.050 * math.sin(11 * th + 2 * frill(c_ * 1.5, s_ * 1.5))
+            z = 0.02 + H * v * (1 - 0.14 * lip) + lip * 0.03 * side(c_ * 3, s_ * 3)
+            row.append(Vector((r * s_, -r * c_, z)))
+        rows.append(row)
+    bm = P.k(cup_c)                  # plain faces, not a petal: the same orange inside and out
+    ring = [[bm.verts.new(q) for q in row[:-1]] for row in rows]
+    for j in range(nv):
+        for i in range(nu):
+            i2 = (i + 1) % nu
+            bm.faces.new((ring[j][i], ring[j][i2], ring[j + 1][i2], ring[j + 1][i]))
+    lathe(P.k(deep), [(0.215, 0.03), (0.10, 0.015), (0.0, 0.01)], 24)
+    for i in range(6):
+        a = i * TAU / 6 + 0.3
+        d = Vector((math.cos(a), math.sin(a), 0))
+        tube(P.k(deep), [d * 0.05, d * 0.055 + Vector((0, 0, 0.27))], 0.010, 0.008, 5)
+        sphere(P.k(hsl(44, 90, 48)), d * 0.056 + Vector((0, 0, 0.30)), 0.020, (0.8, 0.8, 2.4), 6, 5)
+    tube(P.k(hsl(70, 50, 62)), [Vector((0, 0, 0)), Vector((0.01, 0, 0.38))], 0.015, 0.013, 6)
+    sphere(P.k(hsl(66, 55, 60)), Vector((0.01, 0, 0.39)), 0.034, (1, 1, 0.7), 8, 6)
+    return P, {}
+
+
+def marigold(rnd, o):
+    """A pompom of crimped, crowded petals."""
+    P = Parts()
+    N, phi0 = 170, rnd.uniform(0, TAU)
+    for i in range(N):
+        t = i / (N - 1)
+        L = 0.30 + 0.62 * t ** 0.75 + rnd.uniform(-0.05, 0.05)
+        petal(P.tint, rnd, L, 0.15 + 0.12 * t, shape='spade', round_top=0.15, teeth=0.02,
+              tilt=rad(5 + (76 + 12 * o) * t ** 0.95 + rnd.uniform(-9, 9)), bend=rad(26 + rnd.uniform(-14, 22)),
+              cup=rnd.uniform(0.1, 1.0), ruffle=0.30, organic=0.18, crinkle=0.03, skew=rnd.uniform(-0.25, 0.25),
+              r0=0.012 + 0.08 * t, lift=-0.16 * t, phi=phi0 + i * GOLDEN + rnd.uniform(-0.12, 0.12), nu=14, nv=9,
+              shade=lambda u, v, s_: 0.34 + 0.66 * min(1.0, v * 1.1) ** 1.5)
+    return P, {'base': (0.42, -0.24)}
+
+
+def hibiscus(rnd, o):
+    """Five crepe petals round a deep eye, and the long column that carries the pollen."""
+    P = Parts()
+    phi0 = rnd.uniform(0, TAU)
+
+    def shade(u, v, s_):
+        eye = 0.42 + 0.05 * math.cos(u * 9)
+        vein = 1 - 0.14 * (0.5 + 0.5 * math.cos(u * 30)) * (1 - 0.7 * v)
+        return 0.12 if v < eye * 0.7 else (0.12 + 0.88 * min(1.0, (v - eye * 0.7) * 3.6) ** 0.8) * vein
+    for i in range(5):
+        petal(P.tint, rnd, 1.10 * rnd.uniform(0.95, 1.05), 0.64, shape='spade', round_top=0.1, tilt=rad(50 + 9 * o),
+              bend=rad(38 + rnd.uniform(-10, 14)), cup=0.2, skew=0.20, ruffle=0.14, organic=0.06, crinkle=0.016, r0=0.05,
+              roll=rnd.uniform(0, 0.5), phi=phi0 + i * TAU / 5 + rnd.uniform(-0.05, 0.05), nu=34, nv=28, shade=shade)
+    a = rnd.uniform(0, TAU)
+    pts = curve(Vector((0, 0, 0)), Vector((0.22 * math.cos(a), 0.22 * math.sin(a), 1)), 0.92, -0.25, 10)
+    tube(P.k(hsl(350, 55, 74)), pts, 0.034, 0.018, 8)
+    pollen, thread, pad = hsl(46, 95, 56), hsl(350, 40, 82), hsl(352, 74, 42)
+    for i in range(80):
+        t = 0.42 + 0.50 * (i + rnd.random()) / 80
+        k = t * (len(pts) - 1)
+        q = pts[int(k)].lerp(pts[min(len(pts) - 1, int(k) + 1)], k % 1)
+        b = i * GOLDEN
+        e = q + Vector((math.cos(b), math.sin(b), rnd.uniform(0.1, 0.7))).normalized() * rnd.uniform(0.07, 0.12)
+        tube(P.k(thread), [q, e], 0.004, 0.003, 3)
+        sphere(P.k(pollen), e, 0.0185, (1, 1, 0.85), 6, 4)
+    for i in range(5):
+        b = i * TAU / 5
+        e = pts[-1] + Vector((0.075 * math.cos(b), 0.075 * math.sin(b), 0.07))
+        tube(P.k(thread), [pts[-1], e], 0.007, 0.006, 4)
+        sphere(P.k(pad), e, 0.027, (1, 1, 0.8), 8, 6)
+    return P, {}
+
+
+def boat(v):
+    """A lotus petal: full in the middle, drawn to a soft point."""
+    return max(0.0, math.sin(math.pi * min(1.0, 0.10 + 0.90 * v ** 1.35))) ** 0.56
+
+
+def lotus(rnd, o):
+    """Boat-shaped petals in ranks, deepest at the tips, round the golden seed cup."""
+    P = Parts()
+    phi0 = rnd.uniform(0, TAU)
+    for k, (n, L, W, tl, bd) in enumerate(((8, 1.10, 0.33, 76, -22), (8, 1.04, 0.33, 58, -24), (7, 0.94, 0.30, 41, -22), (5, 0.80, 0.25, 27, -16))):
+        for i in range(n):
+            petal(P.tint, rnd, L * rnd.uniform(0.95, 1.04), W, shape=boat, round_top=0.0, tilt=rad(tl + 7 * (o - 0.5) + rnd.uniform(-5, 5)),
+                  bend=rad(bd + rnd.uniform(-7, 7)), cup=0.8, ruffle=0.02, organic=0.05, r0=0.20 - 0.015 * k, lift=0.012 * k,
+                  phi=phi0 + (i + 0.5 * (k % 2)) * TAU / n + rnd.uniform(-0.07, 0.07), nu=16, nv=22,
+                  shade=lambda u, v, s_: 1.0 - 0.22 * max(0.0, (v - 0.45) / 0.55) ** 1.6 - 0.06 * (0.5 + 0.5 * math.cos(u * 24)) * v)
+    cup_c, rim, seed = hsl(62, 62, 50), hsl(52, 74, 56), hsl(80, 40, 34)
+    lathe(P.k(cup_c), [(0.30, 0.03), (0.13, 0.0), (0.10, 0.06), (0.17, 0.25), (0.182, 0.285)], 28)
+    lathe(P.k(rim), [(0.182, 0.285), (0.17, 0.302), (0.0, 0.305)], 28)
+    for i in range(1, 15):
+        r, a = 0.15 * math.sqrt(i / 15), i * GOLDEN
+        sphere(P.k(seed), Vector((r * math.cos(a), r * math.sin(a), 0.306)), 0.017, (1, 1, 0.7), 8, 5)
+    for i in range(200):
+        a = rnd.uniform(0, TAU)
+        d = Vector((math.cos(a), math.sin(a), rnd.uniform(0.9, 2.6)))
+        pts = curve(Vector((0.16 * math.cos(a), 0.16 * math.sin(a), 0.01)), d, rnd.uniform(0.26, 0.42), 0.5, 3)
+        tube(P.k(hsl(48, 80, 72)), pts, 0.0055, 0.0045, 3)
+        sphere(P.k(hsl(43, 94, 54)), pts[-1], 0.011, (1, 1, 2.6), 5, 4)
+    return P, {}
+
+
+def forgetmenot(rnd, o):
+    """A loose cushion of tiny five-petalled flowers, each with a yellow eye."""
+    P = Parts()
+    green, eye, star = hsl(104, 30, 36), hsl(47, 96, 54), hsl(48, 40, 95)
+    n = 40
+    for i in range(n):
+        q = math.sqrt((i + 0.5) / n)
+        a = i * GOLDEN + rnd.uniform(-0.12, 0.12)
+        th = q * 1.28
+        nrm = Vector((math.sin(th) * math.cos(a), math.sin(th) * math.sin(a), math.cos(th)))
+        pos = Vector((nrm.x * 0.80, nrm.y * 0.80, nrm.z * 0.52 - 0.22)) * rnd.uniform(0.92, 1.07)
+        face = (nrm + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.35))).normalized()
+        tube(P.k(green), [Vector((pos.x * 0.15, pos.y * 0.15, -0.55)), pos * 0.6 + Vector((0, 0, -0.14)), pos], 0.013, 0.009, 4)
+        if rnd.random() < 0.12:      # still shut
+            vs = sphere(P.tint, Vector((0, 0, 0.03)), 0.045, (1, 1, 1.4), 8, 6)
+            paint(P.tint, {f for v in vs for f in v.link_faces}, 0.6)
+            orient(vs, pos, face)
+            continue
+        size, vs, vk = rnd.uniform(0.165, 0.205), [], []
+        for k in range(5):
+            vs += petal(P.tint, rnd, size, size * 0.52, shape='round', round_top=0.5, tilt=rad(80 + rnd.uniform(-7, 7)), bend=rad(-8),
+                        cup=0.25, ruffle=0.03, r0=size * 0.10, phi=k * TAU / 5 + rnd.uniform(-0.06, 0.06), nu=8, nv=7,
+                        shade=lambda u, v, s_: 0.74 + 0.26 * min(1, v * 2))
+            b = k * TAU / 5
+            vk += sphere(P.k(star), Vector((math.sin(b), -math.cos(b), 0)) * size * 0.24 + Vector((0, 0, 0.013)), size * 0.075, (1, 1, 0.6), 6, 4)
+        vk += sphere(P.k(eye), Vector((0, 0, 0.008)), size * 0.19, (1, 1, 0.55), 10, 6)
+        orient(vs + vk, pos, face, rnd.uniform(0, TAU))
+    for i in range(7):               # a few small leaves under the cushion
+        petal(P.k(hsl(106, 32, 34)), rnd, 0.62, 0.13, shape='lance', tilt=rad(86), bend=rad(18), cup=0.3, r0=0.18, lift=-0.40,
+              phi=i * TAU / 7 + rnd.uniform(-0.2, 0.2), nu=6, nv=8)
+    return P, {'base': False}
+
+
+def hyacinth(rnd, o):
+    """A fat spire packed with waxy stars whose tips curl right back."""
+    P = Parts()
+    Ltot, green = 4.2, hsl(98, 34, 36)
+    tube(P.k(green), [Vector((0, 0, z)) for z in (0, Ltot * 0.5, Ltot * 0.97)], 0.075, 0.04, 8)
+    n = 46
+    for i in range(n):
+        t = i / (n - 1)
+        z = Ltot * (0.30 + 0.66 * t)
+        a = i * GOLDEN + rnd.uniform(-0.12, 0.12)
+        size = 0.52 * (1 - 0.34 * t ** 2.2)
+        d = Vector((math.cos(a), math.sin(a), -0.05 + 1.15 * t ** 3)).normalized()
+        stand = 0.40 * (1 - 0.45 * t ** 2) * rnd.uniform(0.9, 1.1)
+        vs = []
+        if t > 0.94:
+            vs += sphere(P.tint, Vector((0, 0, 0)), size * 0.30, (1, 1, 1.9), 8, 6)
+            paint(P.tint, {f for v in vs for f in v.link_faces}, 0.66)
+        else:
+            for k in range(6):
+                vs += petal(P.tint, rnd, size, size * 0.20, shape='strap', round_top=0.5, nu=7, nv=12,
+                            tiltf=lambda v: 0.10 + 2.35 * max(0.0, (v - 0.34) / 0.66) ** 0.85,
+                            cup=0.5, r0=size * 0.15, lift=-size * 0.32, phi=k * TAU / 6 + rnd.uniform(-0.06, 0.06),
+                            shade=lambda u, v, s_: (0.52 + 0.48 * min(1.0, v * 1.5)) * (1 - 0.16 * math.exp(-(u / 0.22) ** 2)))
+        orient(vs, Vector((0, 0, z)) + d * stand, d, rnd.uniform(0, TAU))
+        tube(P.k(green), [Vector((0, 0, z)), Vector((0, 0, z)) + d * stand * 0.7], 0.018, 0.014, 4)
+    return P, {'centred': False}
+
+
+def cherry(rnd, o):
+    """A blossoming cherry twig: knuckled bark, clusters of notched petals, dark buds."""
+    P = Parts()
+    Ltot, bark, stalk, calyx = 4.2, hsl(14, 26, 20), hsl(80, 30, 42), hsl(350, 40, 34)
+    w1, w2, spots = rnd.uniform(0, TAU), rnd.uniform(0, TAU), []
+
+    def way(t):
+        return Vector((0.13 * math.sin(3.1 * t + w1) - 0.13 * math.sin(w1), 0.08 * math.sin(4.3 * t + w2) - 0.08 * math.sin(w2), Ltot * t))
+    tube(P.k(bark), [way(k / 16) for k in range(17)], 0.055, 0.018, 7)
+    for i in range(12):              # spurs, each ending in a cluster
+        t = 0.22 + 0.75 * i / 11
+        a = i * 2.4 + rnd.uniform(-0.4, 0.4)
+        d = Vector((math.cos(a), 0.7 * math.sin(a), rnd.uniform(0.5, 1.0))).normalized()
+        L = rnd.uniform(0.16, 0.46) * (1.15 - 0.6 * t)
+        pts = curve(way(t), d, L, -0.3, 4)
+        tube(P.k(bark), pts, 0.026, 0.014, 5)
+        sphere(P.k(bark), way(t), 0.062, (1, 1, 0.8), 7, 5)
+        spots.append((pts[-1], d, t))
+    for c, d, t in spots:
+        for j in range(rnd.randint(3, 6)):
+            f = (d + Vector((rnd.uniform(-1.0, 1.0), rnd.uniform(-1.3, 0.5), rnd.uniform(-0.5, 0.8)))).normalized()
+            e = c + f * rnd.uniform(0.17, 0.30)
+            tube(P.k(stalk), [c, c.lerp(e, 0.5) + Vector((0, 0, 0.02)), e], 0.010, 0.009, 4)
+            if rnd.random() < 0.16 + 0.35 * t:
+                vs = sphere(P.tint, Vector((0, 0, 0.055)), 0.068, (1, 1, 1.25), 10, 7)
+                paint(P.tint, {fc for v in vs for fc in v.link_faces}, 0.34)
+                vk = sphere(P.k(calyx), Vector((0, 0, 0)), 0.042, (1, 1, 1.4), 8, 6)
+                orient(vs + vk, e, f)
+                continue
+            size, vs, vk, spread = rnd.uniform(0.37, 0.45), [], [], rnd.uniform(58, 78)
+            for k in range(5):
+                vs += petal(P.tint, rnd, size, size * 0.44, shape='round', round_top=0.2, teeth=0.0, tilt=rad(spread + rnd.uniform(-7, 7)),
+                            bend=rad(rnd.uniform(-14, 10)), cup=0.45, ruffle=0.045, organic=0.08, r0=size * 0.07,
+                            phi=k * TAU / 5 + rnd.uniform(-0.06, 0.06), nu=10, nv=9,
+                            shade=lambda u, v, s_: 0.72 + 0.28 * min(1.0, v * 2.4))
+            for k in range(13):
+                b, h = k * TAU / 13 + rnd.uniform(-0.2, 0.2), size * rnd.uniform(0.34, 0.56)
+                q = Vector((math.cos(b) * 0.55, math.sin(b) * 0.55, 1)).normalized() * h
+                vk += tube(P.k(hsl(345, 55, 80)), [Vector((0, 0, 0)), q], 0.0045, 0.0035, 3)
+                vk += sphere(P.k(hsl(44, 80, 58)), q, 0.0125, (1, 1, 1), 5, 4)
+            vk += sphere(P.k(calyx), Vector((0, 0, -0.012)), 0.040, (1, 1, 1.2), 8, 6)
+            orient(vs + vk, e, f, rnd.uniform(0, TAU))
+        if rnd.random() < 0.6:       # a young leaf, still bronze
+            vs = petal(P.k(hsl(26, 42, 34) if rnd.random() < 0.5 else hsl(82, 36, 38)), rnd, rnd.uniform(0.26, 0.38), 0.075, shape='lance',
+                       tilt=rad(30), bend=rad(30), cup=0.8, nu=6, nv=8)
+            orient(vs, c, (d + Vector((rnd.uniform(-0.6, 0.6), 0.4, 0.6))).normalized(), rnd.uniform(0, TAU))
+    return P, {'centred': False}
+
+
 # Three-quarter views of the top-view flowers, for heads at the edge of the
 # bouquet: <name>-t<d>-<n>.webp, tipped LEAN degrees to face direction
 # LEAN_DIRS[d] (degrees clockwise from the top of the image), for the first
@@ -1535,6 +1793,14 @@ FLOWERS = {
     'calla': (calla, SIDE, (320, 320)),
     'snapdragon': (snapdragon, SPIKE, (240, 600)),
     'gladiolus': (gladiolus, SPIKE, (240, 600)),
+    'iris': (iris, TOP[:4], (384, 384)),
+    'daffodil': (daffodil, TOP[:4], (384, 384)),
+    'marigold': (marigold, TOP[:4], (384, 384)),
+    'hibiscus': (hibiscus, TOP[:4], (512, 512)),
+    'lotus': (lotus, TOP[:4], (512, 512)),
+    'forgetmenot': (forgetmenot, TOP[:4], (384, 384)),
+    'hyacinth': (hyacinth, SPIKE, (240, 600)),
+    'cherry': (cherry, SPIKE, (240, 600)),
 }
 
 

@@ -498,6 +498,10 @@ FLOWERS = {
     'scabiosa': (scabiosa, (0.8, 1)), 'calla': (calla, (0.6, 0.2)),
     'delphinium': (old('delphinium', 1.0, soft(0.004, 5)), (1,)), 'stock': (old('stock', 0.75, soft(0.004, 5)), (1,)),
     'snapdragon': (old('snapdragon', 1.2), (1,)), 'gladiolus': (old('gladiolus', 1.0, rib(0.005, 3)), (1,)),
+    'iris': (old('iris', 1.0, soft(0.010, 6)), (0.8, 0.3)), 'daffodil': (old('daffodil', 1.0, rib(0.005, 4)), (0.8, 0.4)),
+    'marigold': (old('marigold', 1.0, rib(0.005, 3)), (0.8,)), 'hibiscus': (old('hibiscus', 1.0, soft(0.016, 9)), (0.9, 0.3)),
+    'lotus': (old('lotus', 1.0, rib(0.004, 4)), (0.7, 0.2)), 'forgetmenot': (old('forgetmenot', 0.75), (1, 1)),
+    'hyacinth': (old('hyacinth', 0.8), (1,)), 'cherry': (old('cherry', 0.9), (1, 1)),
 }
 SPRIGS = ('olive', 'ruscus', 'breath', 'berries', 'eucalyptus', 'fern')
 

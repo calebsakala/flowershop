@@ -351,7 +351,8 @@ export function mount(canvas, code, { layout, wall = '#f7efe6', size, paper, onP
 
   const movers = [];
   // how many models there are of each kind (see FLOWERS in blender/live.py); one if not listed
-  const VARIANTS = { poppy: 3, sunflower: 2, cosmos: 2, orchid: 2, rose: 3, ranunculus: 2, scabiosa: 2, peony: 2, lily: 2, hydrangea: 2, anemone: 2, daisy: 2, tulip: 2, gerbera: 2, lisianthus: 2, alstroemeria: 2, calla: 2 };
+  const VARIANTS = { poppy: 3, sunflower: 2, cosmos: 2, orchid: 2, rose: 3, ranunculus: 2, scabiosa: 2, peony: 2, lily: 2, hydrangea: 2, anemone: 2, daisy: 2, tulip: 2, gerbera: 2, lisianthus: 2, alstroemeria: 2, calla: 2,
+    iris: 2, daffodil: 2, hibiscus: 2, lotus: 2, forgetmenot: 2, cherry: 2 };
   const variants = (k) => VARIANTS[k] || 1;
   async function build() {
     let had = 0;
