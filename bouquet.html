@@ -63,7 +63,6 @@
   button:hover { opacity: .85; }
   .note { color: var(--soft); font-size: .88rem; line-height: 1.5; margin: 1rem .2rem 0; }
   #compose .bouquet { width: 100%; max-height: calc(100vh - 12rem); aspect-ratio: 4 / 5; justify-self: start; }
-  .placeholder { display: grid; place-items: center; height: 100%; box-sizing: border-box; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; border: 1.5px dashed var(--line); border-radius: 24px; }
   .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
   .makebtn:disabled { opacity: .35; cursor: default; }
   .tagfield { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; color: var(--soft); font-size: .9rem; }
@@ -95,7 +94,7 @@
   .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
   .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
   /* they fill the frame, whose height may be less than its width asks for */
-  #preview > .placeholder, #preview > svg { position: absolute; inset: 0; height: 100%; }
+  #preview > svg { position: absolute; inset: 0; height: 100%; overflow: visible; }
   @media (max-width: 780px) {
     #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .6rem 1.4rem 1.4rem; }
     .by { padding: 0 1.4rem; }
@@ -107,8 +106,8 @@
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3,.7,.2,1); }
   ::view-transition-old(note), ::view-transition-new(note) { height: 100%; width: 100%; object-fit: cover; object-position: 0 0; overflow: clip; }
 
-  /* Phones: once made, the bouquet takes over the screen (body.big), with one button to
-     send it. The look and the ways to send it, which sit in the page on a wide screen,
+  /* Once made, the bouquet takes over the screen (body.big). Phones: with one button to
+     send it. The look and the ways to send it, which sit in a card on a wide screen,
      slide up from the bottom instead (body.panel-look, body.panel-send). */
   /* Phones: the writing page fits one screen, measured with the browser's own bars showing
      (svh). On shorter phones the gaps close up and the message box gives way first. */
@@ -139,14 +138,62 @@
     #compose textarea { height: clamp(84px, 100vh - 28rem, 150px); min-height: 84px; }
   }
   .panelhead, .copybig, .bigtop, .bigbar, .dim { display: none; }
+  body:not(.big) #linkrow { display: none; }
+  body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
+  /* Wide screens: the bouquet takes the window too, but there is room beside it, so one
+     card holds both the ways to send it and its look, which changes as you click. */
+  @media (min-width: 781px) {
+    html:has(body.big) { overflow: hidden; }
+    body.big { --side: clamp(330px, 30vw, 390px); }
+    body.big .by, body.big #compose .words > :not(#linkrow) { visibility: hidden; }
+    body.big #compose #preview { position: fixed; z-index: 3; inset: 1rem calc(var(--side) + 2.5rem) calc(var(--bar, 5rem) + .5rem) 0; justify-self: stretch; align-self: stretch; width: auto; max-width: none; height: auto; max-height: none; aspect-ratio: auto; }
+    /* the wall behind the flowers fills the window, under the card and the names */
+    body.big #preview .liveview { border-radius: 0; inset: -1rem calc(-1 * (var(--side) + 2.5rem)) calc(-1 * (var(--bar, 5rem) + .5rem)) 0; }
+    [dir="rtl"] body.big #preview .liveview { inset: -1rem 0 calc(-1 * (var(--bar, 5rem) + .5rem)) calc(-1 * (var(--side) + 2.5rem)); }
+    body.big .bigtop { inset-inline-start: 28px; top: 24px; padding: 0 1.3rem; }
+    body.big .bigbar { display: block; position: fixed; z-index: 4; left: 0; right: calc(var(--side) + 2.5rem); bottom: 0; padding: .4rem 3rem 1.6rem; box-sizing: border-box; outline: none; text-align: center; animation: rise .7s .15s cubic-bezier(.2,.8,.2,1) both; }
+    .bigbar .names { margin: 0 auto; max-width: 44rem; font-style: italic; font-size: 1.12rem; line-height: 1.45; text-wrap: balance; }
+    .bigbar button { display: none; }
+    body.big #linkrow { position: fixed; z-index: 6; right: 2rem; top: 50%; width: var(--side); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; margin: 0; padding: 1.3rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1.3rem; border: 0; border-radius: 26px;
+      background: #fffaf2; color: #3a2f2a; --ink: #3a2f2a; --bg: #fffaf2; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16); box-shadow: 0 18px 60px rgba(40,28,22,.18), 0 2px 8px rgba(40,28,22,.08);
+      transform: translateY(-50%); animation: beside .7s cubic-bezier(.2,.85,.25,1) both; }
+    @keyframes beside { from { opacity: 0; transform: translate(calc(100% + 2rem), -50%); } }
+    [dir="rtl"] body.big #compose #preview { inset: 1rem 0 calc(var(--bar, 5rem) + .5rem) calc(var(--side) + 2.5rem); }
+    [dir="rtl"] body.big .bigbar { left: calc(var(--side) + 2.5rem); right: 0; }
+    [dir="rtl"] body.big #linkrow { right: auto; left: 2rem; animation-name: beside-rtl; }
+    @keyframes beside-rtl { from { opacity: 0; transform: translate(calc(-100% - 2rem), -50%); } }
+    body.big #linkrow .shut { display: none; }
+    body.big .send { order: -1; padding: 0; border: 0; outline: none; gap: .55rem; }
+    body.big .copybig { order: 1; flex: 0 0 100%; }
+    body.big .copybig:hover { opacity: .88; }
+    body.big .send .app { order: 2; flex: 1 1 62px; font-size: .88rem; }
+    body.big .send .app:hover { background: rgba(58,47,42,.06); }
+    body.big .tray { padding: 1.2rem 0 0; outline: none; gap: .65rem; }
+    @media (prefers-reduced-motion: reduce) { body.big #linkrow, body.big .bigbar { animation: none; } }
+  }
+  /* both: the parts of the card, which on a phone are two panels */
+  body.big .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
+  body.big .panelhead h2 { font-weight: 400; font-size: 1.4rem; line-height: 1.2; margin: 0 0 .25rem; color: #3a2f2a; }
+  body.big #linkrow .link { display: none; }
+  body.big .tray .rule { display: none; }
+  body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
+  body.big .tray .seg button { flex: 1; min-height: 44px; font-size: 1rem; }
+  body.big .tray .paperrow { padding: 0; flex-wrap: wrap; }
+  body.big .tray #paperlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.big .tray .swatches { flex: 1; justify-content: space-between; }
+  body.big .tray .swatches button { width: 44px; height: 44px; }
+  body.big .tray .swatches span { width: 28px; height: 28px; margin: 0; }
+  body.big .send .app { flex-direction: column; justify-content: center; gap: .3rem; min-height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fffaf2; color: #3a2f2a; font-size: .95rem; opacity: 1; }
+  body.big .send .app[hidden] { display: none !important; }
+  body.big .send svg { width: 22px; height: 22px; }
+  body.big .copybig { display: block; grid-column: 1 / -1; min-height: 54px; font-size: 1.1rem; background: #3a2f2a; color: #fffaf2; }
   @media (max-width: 780px) {
-    body:not(.big) #linkrow, body:not(.big) #chosen, body:not(.big) #preview { display: none; }
+    body:not(.big) #preview { display: none; }
     html:has(body.big) { overflow: hidden; }
     body.big .by, body.big #compose .words > :not(#linkrow) { visibility: hidden; }
     body.big #compose #preview { position: fixed; z-index: 3; inset: 0 0 calc(var(--bar, 14rem) - 5rem); justify-self: stretch; align-self: stretch; width: 100%; max-width: none; height: auto; max-height: none; aspect-ratio: auto; background: var(--bg); }
     body.big #preview .liveview { border-radius: 0; }
     body.big::before { content: ""; position: fixed; inset: 0; z-index: 2; background: #2c2420; }
-    body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
     body.big .bigbar { display: grid; gap: .7rem; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 5.2rem 1.25rem calc(.8rem + env(safe-area-inset-bottom)); outline: none; pointer-events: none;
       background: linear-gradient(transparent, #2c2420 4.7rem); color: #fff6ea; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
     .bigbar > * { pointer-events: auto; }
@@ -157,29 +204,14 @@
     body.panel-look .dim, body.panel-send .dim { opacity: 1; pointer-events: auto; }
 
     body.big #linkrow { border: 0; background: none; }
-    body.big #linkrow .link { display: none; }
     body.big .tray, body.big .send { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-height: 92dvh; overflow-y: auto; outline: none; margin: 0; border: 0;
       padding: .7rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fbf5ea; color: #3a2f2a; --ink: #3a2f2a; --bg: #fbf5ea; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16);
       transform: translateY(104%); visibility: hidden; transition: transform .38s cubic-bezier(.4,0,.7,.4), visibility 0s .38s; }
     body.panel-look .tray, body.panel-send .send { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2,.85,.25,1); }
-    .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
-    .panelhead h2 { font-weight: 400; font-size: 1.4rem; margin: 0; color: #3a2f2a; }
     .panelhead .shut { width: 44px; height: 44px; margin-inline-end: -12px; padding: 0; display: grid; place-items: center; background: none; color: #3a2f2a; }
     body.big .tray { gap: .8rem; }
-    body.big .tray .rule { display: none; }
-    body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
-    body.big .tray .seg button { flex: 1; min-height: 44px; font-size: 1rem; }
-    body.big .tray .paperrow { padding: 0; flex-wrap: wrap; }
-    body.big .tray #paperlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    body.big .tray .swatches { flex: 1; justify-content: space-between; }
-    body.big .tray .swatches button { width: 44px; height: 44px; }
-    body.big .tray .swatches span { width: 28px; height: 28px; margin: 0; }
     body.big .send { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-    body.big .send > span { display: none; }
-    body.big .send .app { flex-direction: column; justify-content: center; gap: .3rem; min-height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fffaf2; color: #3a2f2a; font-size: .95rem; opacity: 1; }
-    body.big .send .app[hidden] { display: none !important; }
-    body.big .send svg { width: 22px; height: 22px; }
-    .copybig { display: block; grid-column: 1 / -1; min-height: 50px; border: 1px solid var(--line); background: #fffaf2; color: #3a2f2a; font-size: 1rem; }
+    body.big .copybig { display: block; grid-column: 1 / -1; min-height: 50px; border: 1px solid var(--line); background: #fffaf2; color: #3a2f2a; font-size: 1rem; }
   }
   @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
   @media (max-width: 780px) and (prefers-reduced-motion: reduce) { body.big .bigbar { animation: none; } body.big .tray, body.big .send, .dim { transition: none !important; } }
@@ -272,7 +304,6 @@
   .tray { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .5rem; padding: .3rem .6rem; border-top: 1px solid var(--line); }
   .tray .rule { width: 1px; height: 1rem; background: var(--line); }
   .send { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .2rem; padding: .3rem .6rem .4rem 1.35rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .82rem; }
-  .send > span { margin-right: .35rem; }
   .send .app { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent;
     color: var(--ink); font: inherit; font-size: .82rem; text-decoration: none; cursor: pointer; }
   .send .app:hover { background: rgba(58,47,42,.08); opacity: 1; }
@@ -301,7 +332,6 @@
   }
   .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .bouquet svg { overflow: visible; }
-  .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
 
   /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
   #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
@@ -367,7 +397,6 @@
              phone's own share sheet: none of these sends the words to a web server first -->
         <div class="send" id="sendpanel" tabindex="-1">
           <div class="panelhead"><h2 data-t="send">Send it to someone</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-          <span data-t="sendWith">Send with</span>
           <a id="s-wa" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg>WhatsApp</a>
           <a id="s-tg" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.3M21 4l-3 16-9-6.7M21 4L9 13.3V19l3-3.5"/></svg>Telegram</a>
           <a id="s-fb" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M7.5 13.5l3-3 2.2 2 3.3-3"/></svg>Messenger</a>
@@ -377,11 +406,10 @@
           <button type="button" class="copybig" id="copybig" data-t="copy">Copy link</button>
         </div>
       </div>
-      <p class="chosen" id="chosen" hidden></p>
       <p class="note" data-t="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website's server.</p>
     </div>
-    <div class="bouquet" id="preview"><div class="placeholder" data-t="empty">Your bouquet will appear here.</div></div>
-    <!-- phones: the finished bouquet fills the screen, with these on top of it -->
+    <div class="bouquet" id="preview"></div>
+    <!-- the finished bouquet fills the screen, with these on top of it -->
     <button type="button" class="bigtop" id="editwords"><i aria-hidden="true">‹</i> <span data-t="edit">Edit words</span></button>
     <div class="bigbar" id="bigbar" tabindex="-1"><p class="names" id="bignames"></p>
       <button type="button" id="opensend" data-t="send">Send it to someone</button>

@@ -417,6 +417,8 @@
       $('title').textContent = to ? Lang.t('replyTo', 'Write back to {n}.', { n: to }) : Lang.t('reply', 'Send some back.');
     };
     greet();
+    // on a wide screen there is room to show what comes out: one bouquet, as an example
+    if (innerWidth > 780) $('preview').innerHTML = Bouquet.render('AAAlGVcgmK2e-Mf', { rendered }).svg;
     let latest = 0, current = null, shown = null, style = 'real';
     const setLink = () => {
       if (!current) return;
@@ -443,7 +445,6 @@
       const mine = ++latest;
       if (!text) {
         $('linkrow').hidden = true;
-        $('chosen').hidden = true;
         current = null;
         inkOff($('preview'));
         liveOff($('preview'));
@@ -452,8 +453,7 @@
       const c = await codeFor(text);
       if (mine !== latest) return;
       const b = (shown = show($('preview'), c));
-      $('chosen').textContent = $('bignames').textContent = chosen(b);
-      $('chosen').hidden = false;
+      $('bignames').textContent = chosen(b);
       current = { code: c, text };
       draw($('preview'), c, style === 'ink');
       setLink();
@@ -494,9 +494,9 @@
       const text = msg.value.trim();
       make.disabled = !text;
       const stale = !!current && current.text !== text;
-      $('makelabel').textContent = stale ? Lang.t('update', 'Update bouquet') : current && phone.matches ? Lang.t('see', 'See your bouquet') : Lang.t('create', 'Create bouquet');
-      if (stale) { $('linkrow').hidden = true; $('chosen').hidden = true; }
-      else if (current) { $('linkrow').hidden = false; $('chosen').hidden = false; }
+      $('makelabel').textContent = stale ? Lang.t('update', 'Update bouquet') : current ? Lang.t('see', 'See your bouquet') : Lang.t('create', 'Create bouquet');
+      if (stale) { $('linkrow').hidden = true; }
+      else if (current) { $('linkrow').hidden = false; }
     };
     msg.addEventListener('input', fresh);
     // the name only goes on the tag and in the link, so it updates straight away
@@ -505,13 +505,12 @@
       setLink();
     });
     make.addEventListener('click', async () => {
-      if (phone.matches) { // the bouquet takes over the screen, so the drawing starts at that size
-        msg.blur();
-        $('from').blur();
-        history.pushState({ big: true }, ''); // the back button returns to the words
-        screen({ big: true });
-        $('bigbar').focus({ preventScroll: true });
-      }
+      // the bouquet takes over the screen, so the drawing starts at that size
+      msg.blur();
+      $('from').blur();
+      history.pushState({ big: true }, ''); // the back button returns to the words
+      screen({ big: true });
+      $('bigbar').focus({ preventScroll: true });
       const again = current && current.text === msg.value.trim();
       await update();
       fresh();
@@ -519,14 +518,16 @@
     });
     fresh();
 
-    // Phones: the full-screen bouquet, and the two panels that slide up over it.
+    phone.addEventListener('change', () => screen(current && history.state));
+
+    // The full-screen bouquet and, on phones, the two panels that slide up over it.
     // Each is a step in the browser's history, so "back" undoes them one by one.
     const body = document.body.classList;
     function screen(at) {
       const big = !!(at && at.big), panel = big && at.panel;
       body.toggle('big', big);
       for (const p of ['look', 'send']) body.toggle('panel-' + p, panel === p);
-      for (const id of ['preview', 'editwords', 'bigbar']) $(id).inert = !!panel;
+      for (const id of ['preview', 'editwords', 'bigbar']) $(id).inert = !!panel && phone.matches; // a wide screen shows both at once
       if (!big) fresh();
     }
     if (history.state && history.state.big) history.replaceState(null, ''); // reloaded: start from the words
@@ -536,7 +537,7 @@
       screen(current && e.state);
       if (next) { const panel = next; next = null; if (body.contains('big')) slide(panel); }
     });
-    new ResizeObserver(() => { if ($('bigbar').offsetHeight) document.body.style.setProperty('--bar', $('bigbar').offsetHeight + 'px'); }).observe($('bigbar'));
+    new ResizeObserver(() => requestAnimationFrame(() => { if ($('bigbar').offsetHeight) document.body.style.setProperty('--bar', $('bigbar').offsetHeight + 'px'); })).observe($('bigbar'));
     const back = () => {
       if (leaving) return;
       leaving = true;
@@ -554,13 +555,13 @@
     $('openlook').addEventListener('click', () => slide('look'));
     $('dim').addEventListener('click', back);
     document.querySelectorAll('.shut').forEach((el) => el.addEventListener('click', back));
-    addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && phone.matches && back());
+    addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && !document.querySelector('dialog[open]') && back());
     // say everything again when the language changes
     const retell = () => {
       greet();
       fresh();
       Bouquet.papers.forEach((p, i) => { const el = document.querySelector(`#papers [data-paper="${i}"]`), n = Lang.paper(p.name); el.title = n; el.setAttribute('aria-label', n); });
-      if (current) { $('chosen').textContent = $('bignames').textContent = chosen(shown); drawTag($('preview')); setLink(); }
+      if (current) { $('bignames').textContent = chosen(shown); drawTag($('preview')); setLink(); }
     };
     Lang.onChange(retell);
     retell();
