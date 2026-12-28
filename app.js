@@ -281,7 +281,10 @@
   const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
   const oldInk = whole.startsWith('ink/');
   const path = oldInk ? whole.slice(4) : whole;
-  const full = path && path !== 'index.html' ? path : location.hash.slice(1);
+  // /reply is the writing page, for someone answering a bouquet; who they are answering
+  // is after the '#', so it stays in their browser like the words do
+  const replying = whole === 'reply';
+  const full = replying ? '' : path && path !== 'index.html' ? path : location.hash.slice(1);
   const k = readMark(full);
   const inkStyle = oldInk || k % 2 === 1;
   const code = k ? full.slice(0, 15) : full;
@@ -317,6 +320,11 @@
     (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
       if (c !== code.slice(-12)) return;
       $('hint').hidden = false;
+      // an answer starts from here, not from a blank page
+      for (const a of document.querySelectorAll('.sendback')) {
+        a.textContent = from ? `Send ${from} some back →` : 'Send some back →';
+        a.href = '/reply' + (from ? '#' + packWords(from) : '');
+      }
       const open = () => {
         if ($('reveal').hidden) unravel(stage, b, words.trim());
       };
@@ -329,6 +337,11 @@
     $('compose').hidden = false;
     for (const bar of document.querySelectorAll('.by')) bar.hidden = false;
     const msg = $('msg');
+    if (replying) {
+      const to = (unpackWords(location.hash.slice(1)) || '').trim().slice(0, 24);
+      $('lede').textContent = 'Your words become a bouquet that exists for that message alone.';
+      $('title').textContent = to ? `Write back to ${to}.` : 'Send some back.';
+    }
     let latest = 0, current = null, style = 'real';
     const setLink = () => {
       if (!current) return;
@@ -423,8 +436,10 @@
         screen({ big: true });
         $('bigbar').focus({ preventScroll: true });
       }
+      const again = current && current.text === msg.value.trim();
       await update();
       fresh();
+      if (!again && window.counted) counted(replying ? '/reply/made' : '/made'); // that one was made, nothing about it
     });
     fresh();
 

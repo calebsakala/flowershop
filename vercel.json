@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/reply", "destination": "/index.html" },
     { "source": "/(.*)", "destination": "/bouquet.html" }
   ]
 }
