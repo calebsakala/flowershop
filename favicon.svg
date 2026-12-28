@@ -1,18 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="p" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="#d94a72"/><stop offset=".55" stop-color="#f27d9b"/><stop offset="1" stop-color="#ffc2d0"/></radialGradient>
-    <radialGradient id="q" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="#b93560"/><stop offset="1" stop-color="#ee6f90"/></radialGradient>
-    <radialGradient id="c" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e79a1c"/></radialGradient>
-  </defs>
-  <g transform="translate(32 32)">
-    <path d="M-6 8C-22 12-29 22-28 30-18 30-8 24-2 12Z" fill="#3f8a55"/>
-    <path d="M6 8C22 12 29 22 28 30 18 30 8 24 2 12Z" fill="#2f7347"/>
-    <g fill="url(#q)">
-      <ellipse rx="10" ry="15" cy="-15" transform="rotate(36)"/><ellipse rx="10" ry="15" cy="-15" transform="rotate(108)"/><ellipse rx="10" ry="15" cy="-15" transform="rotate(180)"/><ellipse rx="10" ry="15" cy="-15" transform="rotate(252)"/><ellipse rx="10" ry="15" cy="-15" transform="rotate(324)"/>
-    </g>
-    <g fill="url(#p)">
-      <ellipse rx="10.5" ry="15" cy="-14"/><ellipse rx="10.5" ry="15" cy="-14" transform="rotate(72)"/><ellipse rx="10.5" ry="15" cy="-14" transform="rotate(144)"/><ellipse rx="10.5" ry="15" cy="-14" transform="rotate(216)"/><ellipse rx="10.5" ry="15" cy="-14" transform="rotate(288)"/>
-    </g>
-    <circle r="7.5" fill="url(#c)"/><circle r="7.5" fill="none" stroke="#b9700f" stroke-opacity=".35"/>
+  <rect width="64" height="64" rx="15" fill="#e8396b"/>
+  <g transform="translate(32 32) scale(1.03) translate(-32 -32)">
+    <g fill="#fff"><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(0 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(45 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(90 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(135 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(180 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(225 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(270 32 32)"/><path d="M32 30C27.500 24.500 24.700 17.500 25.300 11.500 25.800 7 28.500 4.500 32 4.500S38.200 7 38.700 11.500C39.300 17.500 36.500 24.500 32 30Z" transform="rotate(315 32 32)"/></g>
+    <circle cx="32" cy="32" r="9.500" fill="#ffc62e"/>
   </g>
 </svg>
