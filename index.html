@@ -75,6 +75,8 @@
   .tag .card { fill: #fffaf2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
   .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
   .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
+  /* they fill the frame, whose height may be less than its width asks for */
+  #preview > .placeholder, #preview > svg { position: absolute; inset: 0; height: 100%; }
   @media (max-width: 780px) {
     #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .6rem 1.4rem 1.4rem; }
     .by { padding: 0 1.4rem; }
@@ -85,6 +87,34 @@
   /* Phones: once made, the bouquet takes over the screen (body.big), with one button to
      send it. The look and the ways to send it, which sit in the page on a wide screen,
      slide up from the bottom instead (body.panel-look, body.panel-send). */
+  /* Phones: the writing page fits one screen, measured with the browser's own bars showing
+     (svh). On shorter phones the gaps close up and the message box gives way first. */
+  @media (max-width: 780px) {
+    body:has(#compose:not([hidden])) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+    .by { flex: none; width: 100%; box-sizing: border-box; height: clamp(44px, 8.5svh, 4rem); }
+    #compose { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+    #compose .words { display: flex; flex-direction: column; }
+    #compose .words > * { flex: none; }
+    .tagfield > span:first-child { flex: none; }
+    .taginput { flex: 0 1 auto; min-width: 0; }
+    .taginput input { flex: 0 1 9.5rem; min-width: 0; }
+    #compose textarea { height: clamp(76px, 100svh - 27rem, 190px); min-height: 76px; }
+  }
+  @media (max-width: 780px) and (max-height: 640px) {
+    #compose h1 { font-size: 1.75rem; margin-bottom: .2rem; }
+    #compose .lede { font-size: 1rem; line-height: 1.4; margin-bottom: .8rem; }
+    #compose textarea { height: clamp(76px, 100svh - 25rem, 190px); padding: .7rem .9rem; }
+    #compose .tagfield { margin-top: .5rem; }
+    #compose .makebtn { min-height: 48px; margin-top: .5rem; }
+    #compose .note { margin-top: .6rem; font-size: .84rem; line-height: 1.4; }
+  }
+  @media (min-width: 781px) and (max-height: 740px) {
+    .by { height: 3rem; }
+    #compose { min-height: calc(100vh - 6rem); padding-top: .5rem; padding-bottom: .5rem; }
+    #compose h1 { font-size: 2.2rem; margin-bottom: .2rem; }
+    #compose .lede { margin-bottom: .9rem; }
+    #compose textarea { height: clamp(84px, 100vh - 28rem, 150px); min-height: 84px; }
+  }
   .panelhead, .copybig, .bigtop, .bigbar, .dim { display: none; }
   @media (max-width: 780px) {
     body:not(.big) #linkrow, body:not(.big) #chosen, body:not(.big) #preview { display: none; }
