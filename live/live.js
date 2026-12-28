@@ -482,8 +482,12 @@ export function mount(canvas, code, { layout, wall = '#f7efe6', size, paper, onP
     renderer.setSize(W, H, false);
     sum.setSize(W, H); small.forEach((t) => t.setSize(W >> 2, H >> 2));
     // the picture is 800 x 1000 with the tie at (400, 775); keep all of it in view
-    const need = Math.max(5.0, 4.0 / (w / h));
-    camera.aspect = w / h; camera.fov = 2 * Math.atan(need / EYE.z) / DEG;
+    // (on a wide writing page the wall runs on past the bouquet's own box, behind the card)
+    const layer = canvas.parentElement, box = layer && layer.offsetParent;
+    const fw = box && layer.offsetWidth > box.clientWidth + 1 ? box.clientWidth : w, fh = fw === w ? h : box.clientHeight;
+    const need = Math.max(5.0, 4.0 / (fw / fh));
+    camera.aspect = fw / fh; camera.fov = 2 * Math.atan(need / EYE.z) / DEG;
+    if (fw === w) camera.clearViewOffset(); else camera.setViewOffset(fw, fh, layer.offsetLeft, layer.offsetTop, w, h);
     camera.position.copy(EYE); camera.rotation.set(0, 0, 0);
     camera.updateProjectionMatrix(); P.copy(camera.projectionMatrix);
     restart();

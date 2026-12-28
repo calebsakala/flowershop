@@ -5,11 +5,13 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
 - `live/`: the realistic style, drawn live over the pictures (see below)
+- `garden.js`: the writing page on wide screens, a letter in a garden that grows as you write. Its flowers have nothing to do with the bouquet. The fold in the paper is the end of the message: words never cross it. Once the bouquet is made, a click on it (not a drag) shows the sender their note as the other person will see it. Phones keep the plain page
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `privacy.html`: the privacy page, at `/privacy`. From the footer it slides up as a sheet instead (`sheet.js` reads the words from this file). Keep it true when anything about messages, links or visit counts changes
 - `bouquet.html`: what bouquet links open. A copy of `index.html` with its own preview card, written by `node cards.js`; run that after every change to `index.html`
 - `lang.js`, `lang/`: the site in 31 languages. It opens in the browser's language, and the button at the top right changes it. Links made in another language start with it (`/hu/<code>`), so their preview card is in the sender's language while the page is in the reader's. `cards.js` writes those pages to `cards/` on each deploy
+- `flags/`: the flags in the language list, one per language, from flag-icons (MIT, see `flags/LICENSE`). Kept here so that no other server sees who visits. Arabic has the Arab League's; Spain's is the plain one without the arms
 - `translations.js`: checks the translations, see below
 - `vercel.json`: sends every path to `bouquet.html`, except `/` and `/reply` (writing one back; the name is after the `#`), which open `index.html`, and `/privacy`
 

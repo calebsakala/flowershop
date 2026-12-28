@@ -66,6 +66,7 @@ for (const { name } of window.Bouquet.papers) use('paper:' + name, name, 'flower
 // ---- the languages, as offered in the menu
 const codes = [...read('lang.js').match(/const NAMES = \{([^}]*)\}/)[1].matchAll(/(\w+): '/g)].map((m) => m[1]).filter((c) => c !== 'en');
 for (const f of fs.readdirSync(at('lang'))) if (![...codes, 'en'].includes(f.replace('.json', ''))) problems.push(`lang/${f} isn't a language in the menu (NAMES in lang.js)`);
+for (const c of [...codes, 'en']) if (!fs.existsSync(at('flags', c + '.svg'))) problems.push(`flags/${c}.svg is missing`);
 const langs = Object.fromEntries(codes.map((c) => [c, json(`lang/${c}.json`) || {}]));
 const from = json('lang/en.json') || {};
 const marks = (s) => (s.match(/\{\w+\}|<[^>]*>| = /g) || []).sort().join(' ');

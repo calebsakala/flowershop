@@ -62,7 +62,6 @@
   button:hover { opacity: .85; }
   .note { color: var(--soft); font-size: .88rem; line-height: 1.5; margin: 1rem .2rem 0; }
   #compose .bouquet { width: 100%; max-height: calc(100vh - 12rem); aspect-ratio: 4 / 5; justify-self: start; }
-  .placeholder { display: grid; place-items: center; height: 100%; box-sizing: border-box; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; border: 1.5px dashed var(--line); border-radius: 24px; }
   .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
   .makebtn:disabled { opacity: .35; cursor: default; }
   .tagfield { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; color: var(--soft); font-size: .9rem; }
@@ -83,7 +82,8 @@
   .sheet.languages h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: .5rem; }
   .codes button { display: grid; gap: .1rem; align-content: center; min-height: 56px; padding: .3rem .2rem; border-radius: 14px; background: rgba(58,47,42,.06); color: inherit; font: inherit; text-align: center; }
-  .codes b { font-size: 1.05rem; font-weight: 500; line-height: 1.2; }
+  .codes img { width: 20px; height: 15px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(58,47,42,.14); }
+  .codes b { display: flex; align-items: center; justify-content: center; gap: .36rem; font-size: 1.05rem; font-weight: 500; line-height: 1.2; }
   .codes span { font-size: .74rem; line-height: 1.25; opacity: .75; }
   .codes [aria-pressed="true"] { background: #3a2f2a; color: #fffaf2; }
   .bouquet > .tag { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -93,7 +93,7 @@
   .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
   .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
   /* they fill the frame, whose height may be less than its width asks for */
-  #preview > .placeholder, #preview > svg { position: absolute; inset: 0; height: 100%; }
+  #preview > svg { position: absolute; inset: 0; height: 100%; overflow: visible; }
   @media (max-width: 780px) {
     #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .6rem 1.4rem 1.4rem; }
     .by { padding: 0 1.4rem; }
@@ -105,8 +105,8 @@
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3,.7,.2,1); }
   ::view-transition-old(note), ::view-transition-new(note) { height: 100%; width: 100%; object-fit: cover; object-position: 0 0; overflow: clip; }
 
-  /* Phones: once made, the bouquet takes over the screen (body.big), with one button to
-     send it. The look and the ways to send it, which sit in the page on a wide screen,
+  /* Once made, the bouquet takes over the screen (body.big). Phones: with one button to
+     send it. The look and the ways to send it, which sit in a card on a wide screen,
      slide up from the bottom instead (body.panel-look, body.panel-send). */
   /* Phones: the writing page fits one screen, measured with the browser's own bars showing
      (svh). On shorter phones the gaps close up and the message box gives way first. */
@@ -115,7 +115,7 @@
     .by { flex: none; width: 100%; box-sizing: border-box; height: clamp(44px, 8.5svh, 4rem); }
     #compose { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
     #compose .words { display: flex; flex-direction: column; }
-    #compose .words > * { flex: none; }
+    #compose .words > *, .letter > * { flex: none; }
     .tagfield > span:first-child { flex: none; }
     .taginput { flex: 0 1 auto; min-width: 0; }
     .taginput input { flex: 0 1 9.5rem; min-width: 0; }
@@ -129,22 +129,138 @@
     #compose .makebtn { min-height: 48px; margin-top: .5rem; }
     #compose .note { margin-top: .5rem; font-size: .82rem; line-height: 1.36; }
   }
-  @media (min-width: 781px) and (max-height: 740px) {
-    .by { height: 3rem; }
-    #compose { min-height: calc(100vh - 6rem); padding-top: .5rem; padding-bottom: .5rem; }
-    #compose h1 { font-size: 2.2rem; margin-bottom: .2rem; }
-    #compose .lede { margin-bottom: .9rem; }
-    #compose textarea { height: clamp(84px, 100vh - 28rem, 150px); min-height: 84px; }
+  .garden, .how { display: none; }
+  .letter { display: contents; } /* phones: its parts are simply next in the page */
+  /* Wide screens: the page is a letter in a garden (garden.js), always one window tall */
+  @media (min-width: 781px) {
+    body:not(.big):has(#compose:not([hidden])) { --bg: #ecdfcf !important; --ink: #3a2f2a !important; --soft: rgba(58,47,42,.8) !important; --line: rgba(58,47,42,.18) !important; }
+    body:has(#compose:not([hidden])) .by { height: var(--head); }
+    body { --head: 4rem; }
+    #compose { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-height: 0; height: calc(100vh - 2 * var(--head)); box-sizing: border-box; padding: min(2.4vh, 1.6rem) 2rem 0; max-width: none; }
+    #compose .words { width: min(680px, 100%); max-width: none; justify-self: center; text-align: center; }
+    body:not(.big) #preview { display: none; }
+    #compose h1 { font-size: clamp(1.8rem, 3.2vw, 2.5rem); margin: 0; line-height: 1.1; text-wrap: balance; }
+    #compose .lede, #compose .note, #compose .tagfield > span:first-child { display: none; }
+    #compose h1, .how, .letter { position: relative; z-index: 2; }
+    .how { display: grid; margin: .45rem 0 1.2rem; color: var(--soft); font-size: 1.12rem; line-height: 1.4; text-wrap: balance; }
+    .how span { grid-area: 1 / 1; transition: opacity .5s, visibility 0s .5s; }
+    .how span:last-child, .writing .how span:first-child { opacity: 0; visibility: hidden; }
+    .writing .how span:last-child, .how span:first-child { opacity: 1; visibility: inherit; transition: opacity .5s .15s; }
+    .letter { --edge: clamp(1.4rem, 3.6vw, 2.8rem); display: block; text-align: start; padding: clamp(1.4rem, 3vw, 2.3rem) var(--edge) 3.1rem; border-radius: 3px; background: #fffaf2 linear-gradient(160deg, #fffdf8, #fbf3e6); box-shadow: 0 30px 70px rgba(74,48,30,.22), 0 3px 10px rgba(74,48,30,.1); transform: rotate(-1deg); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+    .letter:focus-within, .writing .letter { transform: none; }
+    #compose .letter textarea { position: relative; display: block; width: calc(100% + 18px); height: 136px; min-height: 0; padding: 0; padding-inline-end: 18px; resize: none; overflow: hidden; overscroll-behavior: contain; border: 0; border-radius: 0; background: none; color: #3a2f2a; font-size: 1.6rem; line-height: 1.55; --above: 0px; --below: 0px; }
+    #compose .letter textarea.full { overflow-y: auto; -webkit-mask: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); mask: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); }
+    #compose .tagfield { position: relative; justify-content: flex-end; margin-top: 1.2rem; padding-top: 1.1rem; }
+    /* the fold in the paper: always just under the last words, however many there are, with the signature below it */
+    #compose .tagfield::before { content: ""; position: absolute; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: -17px; height: 34px; pointer-events: none; background: linear-gradient(rgba(74,48,30,0), rgba(74,48,30,.055) 49%, rgba(255,255,255,.7) 51%, rgba(255,255,255,0)); }
+    #compose .taginput { gap: .4rem; padding: 0; clip-path: none !important; border-radius: 0; box-shadow: none; background: none; color: rgba(58,47,42,.72); font-size: 1.25rem; }
+    #compose .taginput input { width: 9rem; min-height: 0; padding: 0 0 .1rem; border-bottom: 1px solid rgba(58,47,42,.25); font-size: inherit; }
+    #compose .taginput input:focus { border-bottom-color: #3a2f2a; }
+    #compose .makebtn { position: absolute; left: 50%; bottom: -27px; width: auto; min-height: 54px; margin: 0; padding: 0 1.8rem; transform: translateX(-50%); white-space: nowrap; background: #3a2f2a; color: #fff6ea; }
+    #compose .makebtn:disabled { opacity: 1; background: #b9aa9d; }
+    .garden { display: block; position: fixed; left: 0; top: 0; width: 100%; height: calc(100vh - var(--head)); overflow: hidden; pointer-events: none; transition: opacity .6s; }
+    #gardenback { z-index: 1; } #gardenfront { z-index: 3; }
+    body.big .garden { opacity: 0; }
+    body:has(#compose[hidden]) .garden { display: none; }
+    #gardenfront g { transition: transform 1.1s cubic-bezier(.2,.8,.2,1); }
+    .garden path, .garden circle { fill: none; stroke: #3a2f2a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .garden .line { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ink 2.6s cubic-bezier(.35,0,.3,1) var(--d) forwards; }
+    .garden [data-stem] { animation-duration: 3.8s; }
+    .garden .fill { stroke: none; opacity: 0; animation: colour 2.2s ease-out var(--d) forwards; }
+    .garden .gone { opacity: 0; transition: opacity .9s; }
+    .garden .still * { animation-duration: 0s !important; animation-delay: 0s !important; }
+    @keyframes ink { 1% { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+    @keyframes colour { to { opacity: 1; } }
   }
-  .panelhead, .copybig, .bigtop, .bigbar, .dim { display: none; }
+  @media (min-width: 781px) and (max-height: 690px) {
+    body { --head: 3rem; }
+    #compose { padding-top: 0; }
+    #compose h1 { font-size: 1.6rem; }
+    .how { margin: .1rem 0 .7rem; font-size: 1rem; }
+    .letter { padding-top: 1.1rem; padding-bottom: 2.6rem; }
+    #compose .tagfield { margin-top: .9rem; padding-top: .7rem; }
+    #compose .tagfield::before { top: -13px; height: 26px; }
+    #compose .taginput { font-size: 1.1rem; }
+  }
+  @media (min-width: 781px) and (prefers-reduced-motion: reduce) { .garden *, .letter, .how span { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; } }
+  .panelhead, .copybig, .bigtop, .bigbar, .dim, .inside, .fold { display: none; }
+  .looks, .looksin { display: contents; }
+  body:not(.big) #linkrow { display: none; }
+  body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
+  /* Wide screens: the bouquet takes the window too, but there is room beside it, so one
+     card holds both the ways to send it and its look, which changes as you click. */
+  @media (min-width: 781px) {
+    html:has(body.big) { overflow: hidden; }
+    /* the flowers and the card stand together in the middle: a box for the flowers (as wide as
+       they need for its height, --bed), a gap, the card, and what is left over on both sides */
+    body.big { --side: clamp(330px, 30vw, 390px); --gap: clamp(1rem, 3vw, 3.5rem); --tall: calc(100vh - 1.5rem - var(--bar, 5rem));
+      --bed: min(calc(100vw - var(--side) - var(--gap) - 3rem), calc(var(--tall) * .84)); --rest: calc((100vw - var(--bed) - var(--gap) - var(--side)) / 2); }
+    body.big .by, body.big #compose .words > :not(#linkrow) { visibility: hidden; }
+    body.big #compose #preview { position: fixed; z-index: 3; inset: 1rem auto calc(var(--bar, 5rem) + .5rem) var(--rest); justify-self: stretch; align-self: stretch; width: var(--bed); max-width: none; height: auto; max-height: none; aspect-ratio: auto; }
+    /* the wall behind the flowers fills the window, under the card and the names */
+    body.big #preview .liveview { border-radius: 0; inset: -1rem auto calc(-1 * (var(--bar, 5rem) + .5rem)) calc(-1 * var(--rest)); width: 100vw; }
+    [dir="rtl"] body.big #preview .liveview { left: auto; right: calc(-1 * var(--rest)); }
+    body.big .bigtop { inset-inline-start: 28px; top: 24px; padding: 0 1.3rem; }
+    body.big .bigbar { display: block; position: fixed; z-index: 4; left: var(--rest); width: var(--bed); bottom: 0; padding: .4rem 0 1.6rem; box-sizing: border-box; outline: none; text-align: center; animation: rise .7s .15s cubic-bezier(.2,.8,.2,1) both; }
+    .bigbar .names { margin: 0 auto; max-width: 44rem; font-style: italic; font-size: 1.12rem; line-height: 1.45; text-wrap: balance; }
+    .bigbar button { display: none; }
+    body.big #linkrow { position: fixed; z-index: 6; left: calc(var(--rest) + var(--bed) + var(--gap)); top: 16px; width: var(--side); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; margin: 0; padding: 1.3rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1.3rem; border: 0; border-radius: 26px;
+      background: #fffaf2; color: #3a2f2a; --ink: #3a2f2a; --bg: #fffaf2; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16); box-shadow: 0 18px 60px rgba(40,28,22,.18), 0 2px 8px rgba(40,28,22,.08);
+      animation: beside .7s cubic-bezier(.2,.85,.25,1) both; }
+    @keyframes beside { from { opacity: 0; transform: translateX(60%); } }
+    [dir="rtl"] body.big #compose #preview { left: auto; right: var(--rest); }
+    [dir="rtl"] body.big .bigbar { left: auto; right: var(--rest); }
+    [dir="rtl"] body.big #linkrow { left: var(--rest); animation-name: beside-rtl; }
+    @keyframes beside-rtl { from { opacity: 0; transform: translateX(-60%); } }
+    body.big #linkrow .shut { display: none; }
+    body.big .send { order: -1; padding: 0; border: 0; outline: none; gap: .55rem; }
+    body.big #compose .panelhead h2 { line-height: 1.2; margin: 0 0 .25rem; }
+    .inside { display: block; flex: 0 0 100%; margin: -.35rem 0 .35rem; text-align: start; color: var(--soft); font-size: .98rem; line-height: 1.4; text-wrap: balance; }
+    body.big .copybig { order: 1; flex: 0 0 100%; }
+    body.big .copybig:hover { opacity: .88; }
+    body.big .tray .seg button { padding: 0 .35rem; min-width: 0; }
+    body.big .send .app { order: 2; flex: 1 1 62px; font-size: .88rem; }
+    body.big .send .app:hover { background: rgba(58,47,42,.06); }
+    body.big .tray { display: block; padding: .5rem 0 0; outline: none; }
+    body.big .tray .panelhead { display: none; }
+    body.big .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 .2rem 0 0; background: none; color: #3a2f2a; font-size: 1.08rem; border-radius: 8px; }
+    [dir="rtl"] body.big .fold { padding: 0 0 0 .2rem; }
+    .fold svg { flex: none; opacity: .7; transition: transform .4s cubic-bezier(.3,.7,.2,1); }
+    .open .fold svg { transform: rotate(180deg); }
+    .looks { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s cubic-bezier(.3,.7,.2,1), visibility 0s .4s; }
+    .open .looks { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .4s cubic-bezier(.3,.7,.2,1), visibility 0s; }
+    .looksin { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; min-height: 0; overflow: hidden; }
+    .looksin > :first-child { margin-top: .5rem; }
+    body.big #linkrow { padding-bottom: .9rem; }
+    body.big #linkrow.eased { transition: top .4s cubic-bezier(.3,.7,.2,1); } /* app.js sets where its top is */
+    /* the sender looking at their own note: it lies over the flowers, and the card stays beside it */
+    body.big #reveal { padding: 1.2rem calc(100vw - var(--rest) - var(--bed)) 1.2rem var(--rest); }
+    [dir="rtl"] body.big #reveal { padding: 1.2rem var(--rest) 1.2rem calc(100vw - var(--rest) - var(--bed)); }
+    @media (prefers-reduced-motion: reduce) { body.big #linkrow, body.big .bigbar { animation: none; } body.big #linkrow.eased, .looks, .open .looks, .fold svg { transition: none; } }
+  }
+  /* both: the parts of the card, which on a phone are two panels */
+  body.big .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
+  body.big .panelhead h2 { font-weight: 400; font-size: 1.4rem; margin: 0; color: #3a2f2a; }
+  body.big #linkrow .link { display: none; }
+  body.big .tray .rule { display: none; }
+  body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
+  body.big .tray .seg button { flex: 1; min-height: 44px; font-size: 1rem; }
+  body.big .tray .paperrow { padding: 0; flex-wrap: wrap; }
+  body.big .tray #paperlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.big .tray .swatches { flex: 1; justify-content: space-between; }
+  body.big .tray .swatches button { width: 44px; height: 44px; }
+  body.big .tray .swatches span { width: 28px; height: 28px; margin: 0; }
+  body.big .send .app { flex-direction: column; justify-content: center; gap: .3rem; min-height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fffaf2; color: #3a2f2a; font-size: .95rem; opacity: 1; }
+  body.big .send .app[hidden] { display: none !important; }
+  body.big .send svg { width: 22px; height: 22px; }
+  body.big .copybig { display: block; grid-column: 1 / -1; min-height: 54px; font-size: 1.1rem; background: #3a2f2a; color: #fffaf2; }
   @media (max-width: 780px) {
-    body:not(.big) #linkrow, body:not(.big) #chosen, body:not(.big) #preview { display: none; }
+    body:not(.big) #preview { display: none; }
     html:has(body.big) { overflow: hidden; }
     body.big .by, body.big #compose .words > :not(#linkrow) { visibility: hidden; }
     body.big #compose #preview { position: fixed; z-index: 3; inset: 0 0 calc(var(--bar, 14rem) - 5rem); justify-self: stretch; align-self: stretch; width: 100%; max-width: none; height: auto; max-height: none; aspect-ratio: auto; background: var(--bg); }
     body.big #preview .liveview { border-radius: 0; }
     body.big::before { content: ""; position: fixed; inset: 0; z-index: 2; background: #2c2420; }
-    body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
     body.big .bigbar { display: grid; gap: .7rem; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 5.2rem 1.25rem calc(.8rem + env(safe-area-inset-bottom)); outline: none; pointer-events: none;
       background: linear-gradient(transparent, #2c2420 4.7rem); color: #fff6ea; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
     .bigbar > * { pointer-events: auto; }
@@ -155,32 +271,34 @@
     body.panel-look .dim, body.panel-send .dim { opacity: 1; pointer-events: auto; }
 
     body.big #linkrow { border: 0; background: none; }
-    body.big #linkrow .link { display: none; }
     body.big .tray, body.big .send { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-height: 92dvh; overflow-y: auto; outline: none; margin: 0; border: 0;
       padding: .7rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fbf5ea; color: #3a2f2a; --ink: #3a2f2a; --bg: #fbf5ea; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16);
       transform: translateY(104%); visibility: hidden; transition: transform .38s cubic-bezier(.4,0,.7,.4), visibility 0s .38s; }
     body.panel-look .tray, body.panel-send .send { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2,.85,.25,1); }
-    .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
-    .panelhead h2 { font-weight: 400; font-size: 1.4rem; margin: 0; color: #3a2f2a; }
     .panelhead .shut { width: 44px; height: 44px; margin-inline-end: -12px; padding: 0; display: grid; place-items: center; background: none; color: #3a2f2a; }
     body.big .tray { gap: .8rem; }
-    body.big .tray .rule { display: none; }
-    body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
-    body.big .tray .seg button { flex: 1; min-height: 44px; font-size: 1rem; }
-    body.big .tray .paperrow { padding: 0; flex-wrap: wrap; }
-    body.big .tray #paperlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    body.big .tray .swatches { flex: 1; justify-content: space-between; }
-    body.big .tray .swatches button { width: 44px; height: 44px; }
-    body.big .tray .swatches span { width: 28px; height: 28px; margin: 0; }
     body.big .send { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-    body.big .send > span { display: none; }
-    body.big .send .app { flex-direction: column; justify-content: center; gap: .3rem; min-height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fffaf2; color: #3a2f2a; font-size: .95rem; opacity: 1; }
-    body.big .send .app[hidden] { display: none !important; }
-    body.big .send svg { width: 22px; height: 22px; }
-    .copybig { display: block; grid-column: 1 / -1; min-height: 50px; border: 1px solid var(--line); background: #fffaf2; color: #3a2f2a; font-size: 1rem; }
+    body.big .copybig { display: block; grid-column: 1 / -1; min-height: 50px; border: 1px solid var(--line); background: #fffaf2; color: #3a2f2a; font-size: 1rem; }
   }
   @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
   @media (max-width: 780px) and (prefers-reduced-motion: reduce) { body.big .bigbar { animation: none; } body.big .tray, body.big .send, .dim { transition: none !important; } }
+
+  /* short windows: the card closes up, so that all of it shows */
+  @media (min-width: 781px) and (max-height: 700px) {
+    body.big #linkrow { gap: .75rem; padding-top: .9rem; padding-bottom: .6rem; }
+    body.big .panelhead h2 { font-size: 1.2rem; }
+    body.big #compose .panelhead h2 { margin: 0; }
+    body.big .send { gap: .45rem; }
+    .inside { margin: 0 0 .15rem; font-size: .92rem; line-height: 1.3; }
+    body.big .copybig { min-height: 46px; font-size: 1rem; }
+    body.big .send .app { min-height: 58px; gap: .15rem; }
+    body.big .tray { padding-top: .3rem; }
+    .looksin { gap: .45rem; }
+    .looksin > :first-child { margin-top: .2rem; }
+    body.big .fold { min-height: 38px; }
+    body.big .tray .seg button { min-height: 36px; font-size: .95rem; }
+    body.big .tray .swatches button { height: 36px; }
+  }
 
   /* the privacy page and the languages, sliding up over this one (sheet.js) */
   .sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; touch-action: none;
@@ -270,7 +388,6 @@
   .tray { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .5rem; padding: .3rem .6rem; border-top: 1px solid var(--line); }
   .tray .rule { width: 1px; height: 1rem; background: var(--line); }
   .send { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .2rem; padding: .3rem .6rem .4rem 1.35rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .82rem; }
-  .send > span { margin-right: .35rem; }
   .send .app { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent;
     color: var(--ink); font: inherit; font-size: .82rem; text-decoration: none; cursor: pointer; }
   .send .app:hover { background: rgba(58,47,42,.08); opacity: 1; }
@@ -299,7 +416,6 @@
   }
   .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .bouquet svg { overflow: visible; }
-  .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
 
   /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
   #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
@@ -327,6 +443,9 @@
   .paper .again { flex-wrap: nowrap; }
   .paper .again > * { white-space: nowrap; }
   @media (max-width: 370px) { .paper .again { font-size: .84rem; gap: .5rem; } .paper .again button { padding: .55rem .9rem; font-size: .84rem; } }
+  .paper .theirs { display: none; font-style: italic; }
+  body.big .paper .sendback { display: none; }
+  body.big .paper .theirs { display: inline; }
   .paper > * { opacity: 0; }
   #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
   /* slim scrollbars, for the page and everything in it; Firefox has only its own two settings */
@@ -344,28 +463,37 @@
 <body>
   <!-- who made it: above and below the page where bouquets are made, never on a bouquet someone receives -->
   <header class="by" hidden><span><span data-t="built">Built by</span> <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a></span><button type="button" id="language" title="Language" data-attr="title:language"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span></span></button></header>
+  <svg class="garden" id="gardenback" aria-hidden="true"></svg><svg class="garden" id="gardenfront" aria-hidden="true"></svg>
   <main id="compose" hidden>
     <div class="words">
       <h1 id="title" data-t="h1">Say it with flowers.</h1>
       <p class="lede" id="lede" data-t="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
+      <p class="how" aria-live="polite"><span data-t="how">Write your message, and your words become a bouquet you can send.</span><span data-t="howGarden">Write like they're already reading. Every word shapes their bouquet.</span></p>
+      <div class="letter">
       <textarea id="msg" placeholder="Write your message…" data-attr="placeholder:ph" dir="auto" autofocus></textarea>
       <label class="tagfield"><span data-t="onTag">Write on the tag</span><span class="taginput"><span data-t="from">from</span><input id="from" maxlength="24" placeholder="your name" data-attr="placeholder:yourName" autocomplete="name"></span></label>
       <button type="button" id="make" class="makebtn" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-1-2.6 1-4.3 2.4-3.2 1.3 1.1.3 3.5-2.4 3.2zM14.2 9c2.6-1 4.3 1 3.2 2.4-1.1 1.3-3.5.3-3.2-2.4zM12 11.2c1 2.6-1 4.3-2.4 3.2-1.3-1.1-.3-3.5 2.4-3.2zM9.8 9C7.2 10 5.5 8 6.6 6.6 7.7 5.3 10.1 6.3 9.8 9zM12 11.5V21M12 17c-2-.2-3.5-1.3-4-3"/></svg><span id="makelabel" data-t="create">Create bouquet</span></button>
+      </div>
       <div class="share" id="linkrow" hidden>
         <div class="link"><output id="link"></output><button id="copy" type="button" data-t="copy">Copy link</button></div>
         <!-- choices that travel inside the link -->
         <div class="tray" id="lookpanel" tabindex="-1">
           <div class="panelhead"><h2 data-t="look">Change the look</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+          <!-- wide screens: folded away until asked for -->
+          <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="looks"><span data-t="look">Change the look</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="looks" id="looks"><div class="looksin">
           <div class="seg" id="amount" role="group" aria-label="How many flowers" data-attr="aria-label:howMany"><button type="button" data-size="0" aria-pressed="false" data-t="few">Fewer</button><button type="button" data-size="1" aria-pressed="true" data-t="usual">Usual</button><button type="button" data-size="2" aria-pressed="false" data-t="many">More</button></div>
           <span class="rule" aria-hidden="true"></span>
           <div class="seg" id="style" role="group" aria-label="Style" data-attr="aria-label:style"><button type="button" data-style="real" aria-pressed="true" data-t="real">Realistic</button><button type="button" data-style="ink" aria-pressed="false" data-t="ink">Ink</button></div>
           <div class="paperrow"><span id="paperlabel" data-t="paper">Paper</span><div class="swatches" id="papers" role="group" aria-labelledby="paperlabel"></div></div>
+          </div></div>
         </div>
         <!-- send it straight into an app. Only app links (whatsapp:, tg: …) and the
              phone's own share sheet: none of these sends the words to a web server first -->
         <div class="send" id="sendpanel" tabindex="-1">
           <div class="panelhead"><h2 data-t="send">Send it to someone</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-          <span data-t="sendWith">Send with</span>
+          <!-- wide screens: so it is clear that it isn't only flowers -->
+          <p class="inside" data-t="inside">Your note is inside. Click the flowers to see it.</p>
           <a id="s-wa" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg>WhatsApp</a>
           <a id="s-tg" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.3M21 4l-3 16-9-6.7M21 4L9 13.3V19l3-3.5"/></svg>Telegram</a>
           <a id="s-fb" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M7.5 13.5l3-3 2.2 2 3.3-3"/></svg>Messenger</a>
@@ -375,11 +503,10 @@
           <button type="button" class="copybig" id="copybig" data-t="copy">Copy link</button>
         </div>
       </div>
-      <p class="chosen" id="chosen" hidden></p>
       <p class="note" data-t="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website's server.</p>
     </div>
-    <div class="bouquet" id="preview"><div class="placeholder" data-t="empty">Your bouquet will appear here.</div></div>
-    <!-- phones: the finished bouquet fills the screen, with these on top of it -->
+    <div class="bouquet" id="preview"></div>
+    <!-- the finished bouquet fills the screen, with these on top of it -->
     <button type="button" class="bigtop" id="editwords"><i aria-hidden="true">‹</i> <span data-t="edit">Edit words</span></button>
     <div class="bigbar" id="bigbar" tabindex="-1"><p class="names" id="bignames"></p>
       <button type="button" id="opensend" data-t="send">Send it to someone</button>
@@ -404,7 +531,7 @@
     <article class="paper" id="paper">
       <div class="scroll"><p class="words" id="words" dir="auto"></p>
       <p class="sign" id="sign"></p></div>
-      <div class="again"><a class="sendback" href="/"><span data-t="own">Send your own</span> →</a><button type="button" id="back" data-t="flowers">See the flowers</button></div>
+      <div class="again"><a class="sendback" href="/"><span data-t="own">Send your own</span> →</a><span class="theirs" data-t="theirs">This is how they see it</span><button type="button" id="back" data-t="flowers">See the flowers</button></div>
     </article>
   </div>
 
@@ -412,6 +539,7 @@
 <script src="/flowers.js"></script>
 <script src="/alive.js"></script>
 <script src="/vendor/fflate/fflate.min.js"></script>
+<script src="/garden.js"></script>
 <script src="/app.js"></script>
 <script src="/sheet.js"></script>
 <script src="/visits.js"></script>

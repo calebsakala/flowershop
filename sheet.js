@@ -102,7 +102,7 @@
   Lang.onChange(code);
   button.addEventListener('click', () => (sheets.languages || make('languages', (sheet, text) => {
     if (!text.firstChild) {
-      text.innerHTML = '<h1></h1><div class="codes">' + Object.entries(Lang.names).sort().map(([c, n]) => `<button type="button" data-code="${c}"><b>${c}</b><span lang="${c}" dir="auto">${n}</span></button>`).join('') + '</div>';
+      text.innerHTML = '<h1></h1><div class="codes">' + Object.entries(Lang.names).sort().map(([c, n]) => `<button type="button" data-code="${c}"><b><img src="/flags/${c}.svg" alt="" width="20" height="15">${c}</b><span lang="${c}" dir="auto">${n}</span></button>`).join('') + '</div>';
       text.addEventListener('click', async (e) => {
         const to = e.target.closest('[data-code]');
         if (!to) return;
