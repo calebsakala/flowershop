@@ -335,7 +335,9 @@
       // the style and number the sender picked are part of the code; the words always go along
       const kk = (style === 'ink' ? 1 : 0) + 2 * SIZES.indexOf(size) + 6 * paper;
       const name = $('from').value.trim().slice(0, 24);
-      const url = location.origin + '/' + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
+      // bouquets made at the old address get links to the new one
+      const site = location.hostname === 'saidinflowers.vercel.app' ? 'https://www.saidinflowers.com' : location.origin;
+      const url = site + '/' + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
       $('copy').textContent = 'Copy link';
       // the send buttons open the app itself (no web page in between), with the link filled in
