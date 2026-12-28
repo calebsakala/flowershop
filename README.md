@@ -19,6 +19,10 @@ It is a static site with no build step. Any host works as long as unknown paths 
 - **words:** the message after the `#`: compressed (deflate with a fixed list of common words in `app.js`, via the vendored fflate in `vendor/fflate/`) and marked with a leading `~`, or plain base64url when that is shorter (as it is for a word or two, and in all older links). The word list must never change, or links already sent would stop unpacking. Browsers never send the `#` part to a server. The page only shows the words if they match the code. The sender can leave them out and send only the flowers.
 - **name:** optional. The sender's name, base64url-encoded, after the words and a `.` (`#<words>.<name>`; base64url has no `.`, so older links read as before). It is written on a gift tag tied to the ribbon, in a layer over the picture, and the recipient sees "<name> left you a note" instead of "Someone". It is not part of the fingerprint, so it never changes the bouquet.
 
+## Visit counts
+
+`visits.js` counts visits with Vercel Web Analytics. Vercel's script reports the full address, including the part after the `#`, which here holds the message. `visits.js` swaps every address for `/` (making a bouquet) or `/bouquet` (opening one) before anything is sent. Don't replace it with Vercel's standard snippet or package without the same `beforeSend`.
+
 ## Flowers
 
 There are 36 kinds: irises, hyacinths, forget-me-nots, daffodils, cherry blossom, marigolds, hibiscus, lotus, roses, peonies, dahlias, sunflowers, lilies, hydrangeas, king proteas, chrysanthemums, ranunculus, anemones, poppies, daisies, cosmos, tulips, spray roses, gerberas, carnations, lisianthus, alstroemeria, zinnias, scabiosa, orchids, calla lilies, lavender, delphinium, stock, snapdragons and gladioli. Each has its natural colour range and its meaning in the language of flowers. The meanings are shown on the note.
