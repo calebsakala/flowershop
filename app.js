@@ -550,6 +550,22 @@
       screen({ big: true, panel });
       $(panel + 'panel').focus({ preventScroll: true });
     };
+    // Wide screens keep the look folded away. The folded card stands in the middle; unfolding it
+    // only adds to its lower end, so what was just clicked stays put (unless the window is too short).
+    const card = $('linkrow'), look = $('lookpanel');
+    const settle = () => {
+      if (phone.matches || !card.offsetHeight) { card.style.top = ''; return; }
+      const folded = card.offsetHeight - $('looks').offsetHeight;
+      const whole = folded + (look.classList.contains('open') ? $('looks').firstElementChild.scrollHeight : 0);
+      card.style.top = Math.max(16, Math.min((innerHeight - folded) / 2, innerHeight - 16 - whole)) + 'px';
+    };
+    $('fold').addEventListener('click', () => {
+      card.classList.add('eased');
+      $('fold').setAttribute('aria-expanded', look.classList.toggle('open'));
+      settle();
+    });
+    new ResizeObserver(settle).observe(card);
+    addEventListener('resize', settle);
     // On a wide screen, a click on the flowers opens the note just as the other person will see
     // it. Only a click: turning the bouquet by dragging it, or a press beside it, doesn't.
     const read = () => {

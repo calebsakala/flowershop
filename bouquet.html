@@ -184,7 +184,8 @@
     #compose .taginput { font-size: 1.1rem; }
   }
   @media (min-width: 781px) and (prefers-reduced-motion: reduce) { .garden *, .letter, .how span { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; } }
-  .panelhead, .copybig, .bigtop, .bigbar, .dim, .inside { display: none; }
+  .panelhead, .copybig, .bigtop, .bigbar, .dim, .inside, .fold { display: none; }
+  .looks, .looksin { display: contents; }
   body:not(.big) #linkrow { display: none; }
   body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
   /* Wide screens: the bouquet takes the window too, but there is room beside it, so one
@@ -204,14 +205,14 @@
     body.big .bigbar { display: block; position: fixed; z-index: 4; left: var(--rest); width: var(--bed); bottom: 0; padding: .4rem 0 1.6rem; box-sizing: border-box; outline: none; text-align: center; animation: rise .7s .15s cubic-bezier(.2,.8,.2,1) both; }
     .bigbar .names { margin: 0 auto; max-width: 44rem; font-style: italic; font-size: 1.12rem; line-height: 1.45; text-wrap: balance; }
     .bigbar button { display: none; }
-    body.big #linkrow { position: fixed; z-index: 6; left: calc(var(--rest) + var(--bed) + var(--gap)); top: 50%; width: var(--side); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; margin: 0; padding: 1.3rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1.3rem; border: 0; border-radius: 26px;
+    body.big #linkrow { position: fixed; z-index: 6; left: calc(var(--rest) + var(--bed) + var(--gap)); top: 16px; width: var(--side); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; margin: 0; padding: 1.3rem 1.5rem 1.4rem; display: flex; flex-direction: column; gap: 1.3rem; border: 0; border-radius: 26px;
       background: #fffaf2; color: #3a2f2a; --ink: #3a2f2a; --bg: #fffaf2; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16); box-shadow: 0 18px 60px rgba(40,28,22,.18), 0 2px 8px rgba(40,28,22,.08);
-      transform: translateY(-50%); animation: beside .7s cubic-bezier(.2,.85,.25,1) both; }
-    @keyframes beside { from { opacity: 0; transform: translate(60%, -50%); } }
+      animation: beside .7s cubic-bezier(.2,.85,.25,1) both; }
+    @keyframes beside { from { opacity: 0; transform: translateX(60%); } }
     [dir="rtl"] body.big #compose #preview { left: auto; right: var(--rest); }
     [dir="rtl"] body.big .bigbar { left: auto; right: var(--rest); }
     [dir="rtl"] body.big #linkrow { left: var(--rest); animation-name: beside-rtl; }
-    @keyframes beside-rtl { from { opacity: 0; transform: translate(-60%, -50%); } }
+    @keyframes beside-rtl { from { opacity: 0; transform: translateX(-60%); } }
     body.big #linkrow .shut { display: none; }
     body.big .send { order: -1; padding: 0; border: 0; outline: none; gap: .55rem; }
     body.big #compose .panelhead h2 { line-height: 1.2; margin: 0 0 .25rem; }
@@ -221,11 +222,22 @@
     body.big .tray .seg button { padding: 0 .35rem; min-width: 0; }
     body.big .send .app { order: 2; flex: 1 1 62px; font-size: .88rem; }
     body.big .send .app:hover { background: rgba(58,47,42,.06); }
-    body.big .tray { padding: 1.2rem 0 0; outline: none; gap: .65rem; }
+    body.big .tray { display: block; padding: .5rem 0 0; outline: none; }
+    body.big .tray .panelhead { display: none; }
+    body.big .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 .2rem 0 0; background: none; color: #3a2f2a; font-size: 1.08rem; border-radius: 8px; }
+    [dir="rtl"] body.big .fold { padding: 0 0 0 .2rem; }
+    .fold svg { flex: none; opacity: .7; transition: transform .4s cubic-bezier(.3,.7,.2,1); }
+    .open .fold svg { transform: rotate(180deg); }
+    .looks { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s cubic-bezier(.3,.7,.2,1), visibility 0s .4s; }
+    .open .looks { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .4s cubic-bezier(.3,.7,.2,1), visibility 0s; }
+    .looksin { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; min-height: 0; overflow: hidden; }
+    .looksin > :first-child { margin-top: .5rem; }
+    body.big #linkrow { padding-bottom: .9rem; }
+    body.big #linkrow.eased { transition: top .4s cubic-bezier(.3,.7,.2,1); } /* app.js sets where its top is */
     /* the sender looking at their own note: it lies over the flowers, and the card stays beside it */
     body.big #reveal { padding: 1.2rem calc(100vw - var(--rest) - var(--bed)) 1.2rem var(--rest); }
     [dir="rtl"] body.big #reveal { padding: 1.2rem var(--rest) 1.2rem calc(100vw - var(--rest) - var(--bed)); }
-    @media (prefers-reduced-motion: reduce) { body.big #linkrow, body.big .bigbar { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { body.big #linkrow, body.big .bigbar { animation: none; } body.big #linkrow.eased, .looks, .open .looks, .fold svg { transition: none; } }
   }
   /* both: the parts of the card, which on a phone are two panels */
   body.big .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
@@ -274,14 +286,17 @@
 
   /* short windows: the card closes up, so that all of it shows */
   @media (min-width: 781px) and (max-height: 700px) {
-    body.big #linkrow { gap: .75rem; padding-top: .9rem; padding-bottom: .9rem; }
+    body.big #linkrow { gap: .75rem; padding-top: .9rem; padding-bottom: .6rem; }
     body.big .panelhead h2 { font-size: 1.2rem; }
     body.big #compose .panelhead h2 { margin: 0; }
     body.big .send { gap: .45rem; }
     .inside { margin: 0 0 .15rem; font-size: .92rem; line-height: 1.3; }
     body.big .copybig { min-height: 46px; font-size: 1rem; }
     body.big .send .app { min-height: 58px; gap: .15rem; }
-    body.big .tray { gap: .45rem; padding-top: .75rem; }
+    body.big .tray { padding-top: .3rem; }
+    .looksin { gap: .45rem; }
+    .looksin > :first-child { margin-top: .2rem; }
+    body.big .fold { min-height: 38px; }
     body.big .tray .seg button { min-height: 36px; font-size: .95rem; }
     body.big .tray .swatches button { height: 36px; }
   }
@@ -454,7 +469,7 @@
     <div class="words">
       <h1 id="title" data-t="h1">Say it with flowers.</h1>
       <p class="lede" id="lede" data-t="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
-      <p class="how" aria-live="polite"><span data-t="how">Write your message, and your words become a bouquet you can send.</span><span data-t="howGarden">This garden only grows while you write. Create your bouquet to see the real one.</span></p>
+      <p class="how" aria-live="polite"><span data-t="how">Write like they're already reading. Every word shapes their bouquet.</span><span data-t="howGarden">This garden only grows while you write. Create your bouquet to see the real one.</span></p>
       <div class="letter">
       <textarea id="msg" placeholder="Write your message…" data-attr="placeholder:ph" dir="auto" autofocus></textarea>
       <label class="tagfield"><span data-t="onTag">Write on the tag</span><span class="taginput"><span data-t="from">from</span><input id="from" maxlength="24" placeholder="your name" data-attr="placeholder:yourName" autocomplete="name"></span></label>
@@ -465,10 +480,14 @@
         <!-- choices that travel inside the link -->
         <div class="tray" id="lookpanel" tabindex="-1">
           <div class="panelhead"><h2 data-t="look">Change the look</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+          <!-- wide screens: folded away until asked for -->
+          <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="looks"><span data-t="look">Change the look</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="looks" id="looks"><div class="looksin">
           <div class="seg" id="amount" role="group" aria-label="How many flowers" data-attr="aria-label:howMany"><button type="button" data-size="0" aria-pressed="false" data-t="few">Fewer</button><button type="button" data-size="1" aria-pressed="true" data-t="usual">Usual</button><button type="button" data-size="2" aria-pressed="false" data-t="many">More</button></div>
           <span class="rule" aria-hidden="true"></span>
           <div class="seg" id="style" role="group" aria-label="Style" data-attr="aria-label:style"><button type="button" data-style="real" aria-pressed="true" data-t="real">Realistic</button><button type="button" data-style="ink" aria-pressed="false" data-t="ink">Ink</button></div>
           <div class="paperrow"><span id="paperlabel" data-t="paper">Paper</span><div class="swatches" id="papers" role="group" aria-labelledby="paperlabel"></div></div>
+          </div></div>
         </div>
         <!-- send it straight into an app. Only app links (whatsapp:, tg: …) and the
              phone's own share sheet: none of these sends the words to a web server first -->
