@@ -1,0 +1,275 @@
+<!doctype html>
+<!-- made from index.html by cards.js: change that one instead -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<title>Flowershop — say it with flowers</title>
+<meta name="description" content="Write a message. It becomes a one-of-a-kind bouquet you can send as a link.">
+<!-- the preview card chat apps show for a link. Their servers fetch this page
+     without the part after #, so a card never shows the words. This one is for the home
+     page; bouquet links open bouquet.html, the same page with its own card (cards.js) -->
+<meta property="og:title" content="A bouquet for you">
+<meta property="og:description" content="Someone sent you flowers with a note inside. Tap to open it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.saidinflowers.com/og.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg: #f7efe6; --ink: #3a2f2a; --soft: rgba(58,47,42,.6); --line: rgba(58,47,42,.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  /* the bouquet sways and ruffles past its box; without this the page's
+     scrollable width changes with every movement and the whole page shifts */
+  html, body { overflow-x: hidden; overflow-x: clip; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    transition: background .6s ease, color .6s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.dark { --ink: #f3ece0; --soft: rgba(243,236,224,.65); --line: rgba(243,236,224,.25); }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+
+  .bouquet svg { display: block; width: 100%; height: 100%; }
+  .bouquet { animation: bloom 1.1s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 78%; }
+  @keyframes bloom { from { opacity: 0; transform: scale(.94) translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .bouquet { animation: none; } }
+
+  /* compose */
+  .by { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 1100px; height: 4rem; margin: 0 auto; padding: 0 2rem; font-size: 1rem; }
+  .by a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
+  #compose { min-height: calc(100vh - 8rem); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 2rem; max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  #compose .words { max-width: 440px; justify-self: end; width: 100%; }
+  h1 { font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 .4rem; letter-spacing: -.01em; }
+  .lede { color: var(--soft); font-size: 1.08rem; line-height: 1.5; margin: 0 0 1.6rem; }
+  textarea {
+    width: 100%; min-height: 150px; resize: vertical; padding: 1rem 1.1rem;
+    font: inherit; font-size: 1.1rem; line-height: 1.5; color: inherit;
+    background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 14px; outline: none;
+  }
+  body.dark textarea, body.dark .link { background: rgba(255,255,255,.08); }
+  textarea:focus { border-color: var(--soft); }
+  .link { display: flex; gap: .5rem; margin-top: 1rem; background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .35rem .35rem 1.1rem; align-items: center; }
+  .link output { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: .86rem; }
+  button { font: inherit; font-size: .95rem; cursor: pointer; border: 0; border-radius: 999px; padding: .6rem 1.2rem; background: var(--ink); color: var(--bg); transition: background .6s ease, color .6s ease, opacity .2s; }
+  button:hover { opacity: .85; }
+  .note { color: var(--soft); font-size: .88rem; line-height: 1.5; margin: 1rem .2rem 0; }
+  #compose .bouquet { width: 100%; max-height: calc(100vh - 12rem); aspect-ratio: 4 / 5; justify-self: start; }
+  .placeholder { display: grid; place-items: center; height: 100%; box-sizing: border-box; color: var(--soft); font-style: italic; text-align: center; padding: 2rem; border: 1.5px dashed var(--line); border-radius: 24px; }
+  .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
+  .makebtn:disabled { opacity: .35; cursor: default; }
+  .tagfield { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; color: var(--soft); font-size: .9rem; }
+  .taginput { display: inline-flex; align-items: center; gap: .2rem; padding-left: 1.3rem; background: #fffaf2; color: #6e625b; font-style: italic;
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); border-radius: 0 10px 10px 0; box-shadow: inset 0 0 0 1px var(--line); }
+  .taginput input { width: 9.5rem; min-height: 44px; padding: 0 .7rem 0 .2rem; border: 0; background: none; font: inherit; font-size: 1rem; font-style: italic; color: #3a2f2a; outline: none; }
+  .taginput:focus-within { box-shadow: inset 0 0 0 1.5px #6e625b; }
+  .bouquet > .tag { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .bouquet > .tag svg { overflow: visible; }
+  .tag .string { fill: none; stroke: rgba(58,47,42,.55); stroke-width: 2; }
+  .tag .card { fill: #fffaf2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+  .tag circle { fill: none; stroke: rgba(58,47,42,.45); stroke-width: 1.4; }
+  .tag text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-size: 29px; fill: #3a2f2a; }
+  @media (max-width: 780px) {
+    #compose { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .6rem 1.4rem 1.4rem; }
+    .by { padding: 0 1.4rem; }
+    #compose .words { justify-self: center; }
+    #compose .bouquet { justify-self: center; max-width: 480px; max-height: 92vh; }
+  }
+
+  /* view */
+  #view { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; overflow: hidden; overflow: clip; }
+  /* the whole bouquet always fits the window: its height is set outright
+     (a percentage would fall back to the width on wide screens and overflow) */
+  /* --foot is the height kept for the band under the bouquet. These are first
+     guesses; app.js then sets it to the band's real height as its words wrap */
+  #view { --foot: 9.6rem; }
+  #view:has(#hint[hidden]) { --foot: 4.4rem; }
+  #view .bouquet { flex: none; width: 100%; height: calc(100vh - var(--foot)); height: calc(100dvh - var(--foot)); }
+  #view .bouquet svg { height: calc(100vh - var(--foot)); height: calc(100dvh - var(--foot)); }
+  /* the ink band: who it is from, a button for the note, what is in the bunch */
+  #view footer { align-self: stretch; min-height: 4.4rem; box-sizing: border-box; padding: .9rem 1.75rem; display: flex; flex-direction: column; justify-content: center;
+    background: #3a2f2a; color: #f7efe6; transition: opacity .6s ease; }
+  body.dark #view footer { background: #10151f; }
+  #view .hint { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; margin: 0; padding: .2rem 0 .75rem; }
+  #view .hint span { font-style: italic; font-size: 1.4rem; }
+  #view .hint button { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 46px; padding: 0 1.4rem; border: 0; border-radius: 999px;
+    background: #f7efe6; color: #3a2f2a; font: inherit; font-size: 1rem; cursor: pointer; animation: breathe 2.8s ease-in-out infinite; }
+  #view .hint button:hover { animation: none; }
+  #view .about { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
+  #view .hint:not([hidden]) + .about { border-top: 1px solid rgba(247,239,230,.25); padding-top: .55rem; }
+  #view .names { margin: 0; font-size: .9rem; line-height: 1.45; color: #dccfbf; }
+  #view .make { flex: none; color: #f7efe6; font-size: .9rem; min-height: 44px; display: inline-flex; align-items: center; }
+  body.reading #view footer { opacity: 0; pointer-events: none; }
+  /* two styles, chosen by the sender and carried in the link: the rendered
+     pictures (/<code>) or "Ink", drawn live in 3D (/ink/<code>, see 3d.js).
+     Ink lays its canvas over the pictures, which stay underneath, unseen, so
+     taps, the pointer and the note work the same. */
+  .bouquet { position: relative; }
+  .inkview { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease; }
+  .inkview canvas { position: relative; display: block; width: 100%; height: 100%; }
+  .inkview::before { content: ""; position: absolute; left: 50%; top: 47%; height: min(84%, 88vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+    background: rgba(255,255,255,.4); box-shadow: 0 0 0 1.5px rgba(43,38,48,.55), 0 0 0 9px rgba(255,255,255,.25), 0 0 0 10px rgba(43,38,48,.3); }
+  .bouquet.ink > svg { visibility: hidden; }
+  /* the realistic bouquet, drawn live over the picture (live/live.js) */
+  .liveview { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
+  .bouquet.live .liveview { opacity: 1; }
+  .liveview canvas { display: block; width: 100%; height: 100%; }
+  .bouquet.live { cursor: grab; touch-action: pan-y; }
+  .bouquet.live:active { cursor: grabbing; }
+  .bouquet.live > svg { transition: visibility 0s .9s; visibility: hidden; }
+  .bouquet.waiting > svg { visibility: hidden; }
+  #preview .liveview { border-radius: 22px; overflow: hidden; }
+  /* while the ink style's models arrive: a flower draws itself, line by line */
+  .inkload { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
+    color: var(--ink); transition: opacity .6s ease; }
+  .inkload.done { opacity: 0; }
+  #view .bouquet .inkload svg, .bouquet .inkload svg { width: 132px; height: 176px; overflow: visible; }
+  .inkload path, .inkload circle { fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; animation: inkdraw 4.6s cubic-bezier(.5,0,.3,1) infinite; animation-delay: var(--d); }
+  .inkload .wash { stroke: none; fill: #f27d9b; opacity: 0; stroke-dasharray: none; animation: inkwash 4.6s ease infinite; }
+  .inkload .wash.leaf { fill: #6f9c7a; }
+  .inkload span { font-size: .74rem; letter-spacing: .22em; text-transform: uppercase; }
+  .inkload i { display: block; width: 132px; height: 1px; background: var(--line); }
+  .inkload i b { display: block; height: 1px; width: 0; background: currentColor; transition: width .4s ease; }
+  @keyframes inkdraw { 0% { stroke-dashoffset: 1; opacity: 1; } 34%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes inkwash { 0%, 46% { opacity: 0; } 64%, 82% { opacity: .5; } 96%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .inkload path, .inkload circle { animation: none; stroke-dashoffset: 0; } .inkload .wash { animation: none; opacity: .5; } }
+  /* the link and the choices that travel in it, in one box */
+  .share { margin-top: 1rem; background: rgba(255,255,255,.55); border: 1px solid var(--line); border-radius: 1.2rem; }
+  body.dark .share { background: rgba(255,255,255,.08); }
+  .share .link, body.dark .share .link { margin: 0; background: none; border: 0; }
+  .tray { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .5rem; padding: .3rem .6rem; border-top: 1px solid var(--line); }
+  .tray .rule { width: 1px; height: 1rem; background: var(--line); }
+  .send { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .2rem; padding: .3rem .6rem .4rem 1.35rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .82rem; }
+  .send > span { margin-right: .35rem; }
+  .send .app { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent;
+    color: var(--ink); font: inherit; font-size: .82rem; text-decoration: none; cursor: pointer; }
+  .send .app:hover { background: rgba(58,47,42,.08); opacity: 1; }
+  .send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  @media (hover: hover) and (pointer: fine) { .send .phone { display: none; } }
+  .seg { display: inline-flex; }
+  .paperrow { flex-basis: 100%; display: flex; align-items: center; gap: .3rem; padding-left: .75rem; color: var(--soft); font-size: .82rem; }
+  .paperrow span:first-child { margin-right: .2rem; }
+  .swatches { display: inline-flex; }
+  .swatches button { width: 28px; height: 32px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .swatches button:hover { opacity: 1; }
+  .swatches span { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(58,47,42,.25); }
+  .swatches span.auto { background: conic-gradient(#d2a878 0 25%, #f3dfe3 0 50%, #b9c7ad 0 75%, #3a3433 0); }
+  .swatches button[aria-pressed="true"] span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+  .seg button { min-height: 32px; padding: 0 .75rem; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: inherit; font-size: .82rem; cursor: pointer; transition: background .15s, color .15s; }
+  .seg button:hover { opacity: 1; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  @keyframes breathe { 50% { opacity: .7; } }
+  @media (max-width: 560px) {
+    #view { --foot: 12rem; }
+    #view:has(#hint[hidden]) { --foot: 6.2rem; }
+    #view footer { padding: .8rem 1.1rem; }
+    #view .hint span { font-size: 1.15rem; }
+    #view .about { flex-direction: column; align-items: flex-start; gap: 0; }
+  }
+  .bouquet { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .bouquet svg { overflow: visible; }
+  .chosen { margin: 1rem .2rem 0; font-style: italic; line-height: 1.5; }
+
+  /* the note: the wrap unfolds into paper over a painted memory of the bouquet */
+  #reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.2rem; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
+  #reveal .wash { position: fixed; inset: 0; background: var(--bg); opacity: .7; pointer-events: none; }
+  .paper {
+    position: relative; width: min(560px, 100%); padding: clamp(1.8rem, 6vw, 3.2rem) clamp(1.5rem, 6vw, 3.4rem) clamp(1.6rem, 5vw, 2.6rem);
+    color: #3a2f2a; border-radius: 3px; transform-origin: 50% 0;
+    background:
+      radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%),
+      var(--paper, #fbf6ec);
+    box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 30px 60px -20px rgba(40,25,15,.45), 0 8px 18px -8px rgba(40,25,15,.25);
+  }
+  .paper::after { /* fibre texture */
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .paper .words { margin: 0; font-size: clamp(1.15rem, 3.4vw, 1.45rem); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .paper .sign { margin: 1.6rem 0 0; color: rgba(58,47,42,.6); font-style: italic; font-size: .98rem; }
+  /* a long note scrolls inside the paper, so the two actions below it stay in view */
+  .paper { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100vh - 2.4rem); max-height: calc(100dvh - 2.4rem); }
+  .paper .scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -.5rem; padding: 0 .5rem 1.2rem;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); }
+  .paper .again { flex: none; margin-top: .4rem; display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
+  .paper .again > * { white-space: nowrap; }
+  .paper .again button { background: #3a2f2a; color: #fbf6ec; }
+  .paper > * { opacity: 0; }
+  #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
+</style>
+</head>
+<body>
+  <!-- who made it: above and below the page where bouquets are made, never on a bouquet someone receives -->
+  <header class="by" hidden><span>Built by <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a></span></header>
+  <main id="compose" hidden>
+    <div class="words">
+      <h1>Say it with flowers.</h1>
+      <p class="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
+      <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
+      <label class="tagfield"><span>Write on the tag</span><span class="taginput"><span>from</span><input id="from" maxlength="24" placeholder="your name" autocomplete="name"></span></label>
+      <button type="button" id="make" class="makebtn" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-1-2.6 1-4.3 2.4-3.2 1.3 1.1.3 3.5-2.4 3.2zM14.2 9c2.6-1 4.3 1 3.2 2.4-1.1 1.3-3.5.3-3.2-2.4zM12 11.2c1 2.6-1 4.3-2.4 3.2-1.3-1.1-.3-3.5 2.4-3.2zM9.8 9C7.2 10 5.5 8 6.6 6.6 7.7 5.3 10.1 6.3 9.8 9zM12 11.5V21M12 17c-2-.2-3.5-1.3-4-3"/></svg><span id="makelabel">Create bouquet</span></button>
+      <div class="share" id="linkrow" hidden>
+        <div class="link"><output id="link"></output><button id="copy" type="button">Copy link</button></div>
+        <!-- choices that travel inside the link -->
+        <div class="tray">
+          <div class="seg" id="amount" role="group" aria-label="How many flowers"><button type="button" data-size="0" aria-pressed="false">Fewer</button><button type="button" data-size="1" aria-pressed="true">Usual</button><button type="button" data-size="2" aria-pressed="false">More</button></div>
+          <span class="rule" aria-hidden="true"></span>
+          <div class="seg" id="style" role="group" aria-label="Style"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div>
+          <div class="paperrow"><span id="paperlabel">Paper</span><div class="swatches" id="papers" role="group" aria-labelledby="paperlabel"></div></div>
+        </div>
+        <!-- send it straight into an app. Only app links (whatsapp:, tg: …) and the
+             phone's own share sheet: none of these sends the words to a web server first -->
+        <div class="send" id="send">
+          <span>Send with</span>
+          <a id="s-wa" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg>WhatsApp</a>
+          <a id="s-tg" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.3M21 4l-3 16-9-6.7M21 4L9 13.3V19l3-3.5"/></svg>Telegram</a>
+          <a id="s-fb" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M7.5 13.5l3-3 2.2 2 3.3-3"/></svg>Messenger</a>
+          <a id="s-sms" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 17l-2 3 5-3"/></svg>Messages</a>
+          <a id="s-mail" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</a>
+          <button type="button" id="s-more" class="app" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>More…</button>
+        </div>
+      </div>
+      <p class="chosen" id="chosen" hidden></p>
+      <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.</p>
+    </div>
+    <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will appear here.</div></div>
+  </main>
+
+  <footer class="by" hidden><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a><a href="/privacy">Privacy</a></footer>
+
+  <main id="view" hidden>
+    <div class="bouquet" id="stage"></div>
+    <footer>
+      <p class="hint" id="hint" hidden><span>Someone left you a note</span>
+        <button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> Read it</button></p>
+      <div class="about"><p class="names" id="names"></p>
+        <a class="make" href="/">Send your own →</a></div>
+    </footer>
+  </main>
+
+  <div id="reveal" hidden>
+    <div class="wash" id="wash"></div>
+    <article class="paper" id="paper">
+      <div class="scroll"><p class="words" id="words"></p>
+      <p class="sign" id="sign"></p></div>
+      <div class="again"><a href="/">Send your own →</a><button type="button" id="back">See the flowers</button></div>
+    </article>
+  </div>
+
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+<script src="/flowers.js"></script>
+<script src="/alive.js"></script>
+<script src="/vendor/fflate/fflate.min.js"></script>
+<script src="/app.js"></script>
+<script src="/visits.js"></script>
+</body>
+</html>
