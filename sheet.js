@@ -95,7 +95,7 @@
     } catch { location.href = link.href; }
   });
 
-  // ---- how this works: phones only, from the foot of the writing page
+  // ---- how this works, from the foot of the writing page
   document.getElementById('works').addEventListener('click', () => (sheets.works || make('works', (sheet, text) => {
     if (!text.firstChild) text.innerHTML = '<h1></h1><p></p><p></p>';
     const say = [Lang.t('works', 'How this works'), Lang.t('lede2', 'Your words become a bouquet that exists for that message alone.'),
