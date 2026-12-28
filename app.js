@@ -413,7 +413,6 @@
     const greet = () => {
       document.title = 'Said in Flowers: ' + Lang.t('tagline', 'your words, as a bouquet');
       if (!replying) return;
-      $('lede').textContent = Lang.t('lede2', 'Your words become a bouquet that exists for that message alone.');
       $('title').textContent = to ? Lang.t('replyTo', 'Write back to {n}.', { n: to }) : Lang.t('reply', 'Send some back.');
     };
     greet();
@@ -502,6 +501,8 @@
       setTag($('preview'), $('from').value);
       setLink();
     });
+    // "Done" on a phone's keyboard puts it away
+    $('from').addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && phone.matches && $('from').blur());
     make.addEventListener('click', async () => {
       // the bouquet takes over the screen, so the drawing starts at that size
       msg.blur();

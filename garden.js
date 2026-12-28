@@ -1,7 +1,7 @@
 // The writing page on a wide screen: a letter standing in a garden. A small ink flower grows
 // for every word, one after another in its own time, and the paper grows with the
 // message. The flowers are only company while you write: they say nothing about the bouquet,
-// and nothing typed leaves this page. Phones (780px and under) have none of this.
+// and nothing typed leaves this page. Phones (780px and under) have the letter without the garden.
 window.Garden = () => {
   const $ = (id) => document.getElementById(id);
   const back = $('gardenback'), front = $('gardenfront'), msg = $('msg'), paper = msg.closest('.letter'), button = $('make'), page = $('compose');
@@ -66,8 +66,23 @@ window.Garden = () => {
     msg.style.setProperty('--above', msg.scrollTop > 2 ? '26px' : '0px');
     msg.style.setProperty('--below', msg.scrollTop + msg.clientHeight < msg.scrollHeight - 2 ? '26px' : '0px');
   };
+  // On a phone the paper simply grows and the page scrolls, never the box inside it: the phone
+  // then keeps the line being written above its keyboard by itself. Its height is only touched
+  // when it has to be, and the page stays where it was, so nothing jumps while typing.
+  let before = 0, across = 0;
+  const grow = () => {
+    msg.style.fontSize = '';
+    msg.classList.remove('full');
+    if (page.hidden) return;
+    const y = scrollY;
+    if (msg.value.length < before || innerWidth !== across) msg.style.height = '';
+    before = msg.value.length;
+    across = innerWidth;
+    if (msg.scrollHeight > msg.clientHeight + 1) msg.style.height = msg.scrollHeight + 'px';
+    if (scrollY !== y) scrollTo(0, y);
+  };
   const fit = () => {
-    if (!wide.matches) { msg.style.fontSize = msg.style.height = ''; msg.classList.remove('full'); return; }
+    if (!wide.matches) { grow(); return; }
     if (page.hidden) return;
     const at = msg.scrollTop, end = msg.selectionEnd === msg.value.length, o = back.getBoundingClientRect(), l = paper.getBoundingClientRect();
     const most = Math.max(110, o.bottom - l.top - (l.height - msg.offsetHeight) - (innerHeight < 690 ? 88 : 112));
