@@ -349,7 +349,7 @@
         $('view').hidden = toWriting;
         $('compose').hidden = !toWriting;
         for (const bar of document.querySelectorAll('.by')) bar.hidden = !toWriting;
-        document.title = toWriting ? 'Flowershop — say it with flowers' : 'A bouquet for you';
+        document.title = toWriting ? 'Said in Flowers: your words, as a bouquet' : 'A bouquet for you';
         scrollTo(0, 0);
         if (toWriting) {
           inkOff(stage);
