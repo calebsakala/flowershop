@@ -151,11 +151,12 @@
     .letter:focus-within, .writing .letter { transform: none; }
     #compose .letter textarea { position: relative; display: block; width: calc(100% + 18px); height: 136px; min-height: 0; padding: 0; padding-inline-end: 18px; resize: none; overflow: hidden; overscroll-behavior: contain; border: 0; border-radius: 0; background: none; color: #3a2f2a; font-size: 1.6rem; line-height: 1.55; --above: 0px; --below: 0px; }
     #compose .letter textarea.full { overflow-y: auto; -webkit-mask: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); mask: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); }
-    #compose .tagfield { position: relative; justify-content: flex-end; margin-top: 1.2rem; padding-top: 1.1rem; }
+    #compose .tagfield { position: relative; justify-content: flex-start; margin-top: 1.2rem; padding-top: 1.1rem; }
     /* the fold in the paper: always just under the last words, however many there are, with the signature below it */
     #compose .tagfield::before { content: ""; position: absolute; left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); top: -17px; height: 34px; pointer-events: none; background: linear-gradient(rgba(74,48,30,0), rgba(74,48,30,.055) 49%, rgba(255,255,255,.7) 51%, rgba(255,255,255,0)); }
-    #compose .taginput { gap: .4rem; padding: 0; clip-path: none !important; border-radius: 0; box-shadow: none; background: none; color: rgba(58,47,42,.72); font-size: 1.25rem; }
-    #compose .taginput input { width: 9rem; min-height: 0; padding: 0 0 .1rem; border-bottom: 1px solid rgba(58,47,42,.25); font-size: inherit; }
+    #compose .taginput { gap: .4rem; padding: 0; clip-path: none !important; border-radius: 0; box-shadow: none; background: none; color: #3a2f2a; font-size: 1.45rem; }
+    #compose .taginput input { width: 15.5rem; min-height: 0; padding: 0 0 .1rem; border-bottom: 1.5px solid rgba(58,47,42,.5); font-size: inherit; }
+    #compose .taginput input::placeholder { color: rgba(58,47,42,.62); opacity: 1; }
     #compose .taginput input:focus { border-bottom-color: #3a2f2a; }
     #compose .makebtn { position: absolute; left: 50%; bottom: -27px; width: auto; min-height: 54px; margin: 0; padding: 0 1.8rem; transform: translateX(-50%); white-space: nowrap; background: #3a2f2a; color: #fff6ea; }
     #compose .makebtn:disabled { opacity: 1; background: #b9aa9d; }
@@ -181,7 +182,7 @@
     .letter { padding-top: 1.1rem; padding-bottom: 2.6rem; }
     #compose .tagfield { margin-top: .9rem; padding-top: .7rem; }
     #compose .tagfield::before { top: -13px; height: 26px; }
-    #compose .taginput { font-size: 1.1rem; }
+    #compose .taginput { font-size: 1.25rem; }
   }
   @media (min-width: 781px) and (prefers-reduced-motion: reduce) { .garden *, .letter, .how span { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; } }
   .panelhead, .copybig, .bigtop, .bigbar, .dim, .inside, .fold { display: none; }
