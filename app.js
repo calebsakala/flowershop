@@ -427,8 +427,6 @@
       const site = location.hostname === 'saidinflowers.vercel.app' ? 'https://www.saidinflowers.com' : location.origin;
       const url = site + '/' + (Lang.code === 'en' ? '' : Lang.code + '/') + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
-      $('slipwords').textContent = current.text.replace(/\s+/g, ' ');
-      $('slipname').textContent = name ? Lang.t('tag', 'from {n}', { n: name }) : '';
       $('copy').textContent = $('copybig').textContent = Lang.t('copy', 'Copy link');
       const card = Lang.t('card', 'A bouquet for you');
       // the send buttons open the app itself (no web page in between), with the link filled in
@@ -569,7 +567,6 @@
       const x = (e.clientX - r.left - r.width / 2) / s, y = (e.clientY - r.top - r.height / 2) / s + 500;
       if (Math.hypot(x / 370, (y - 430) / 340) < 1 || (Math.abs(x) < 170 && y > 600 && y < 980)) read();
     });
-    $('slip').addEventListener('click', read);
     $('back').addEventListener('click', () => history.state?.note && back());
     $('reveal').addEventListener('click', (e) => e.target === $('reveal') && history.state?.note && back());
     $('editwords').addEventListener('click', back);
