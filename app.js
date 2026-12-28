@@ -281,7 +281,10 @@
   const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
   const oldInk = whole.startsWith('ink/');
   const path = oldInk ? whole.slice(4) : whole;
-  const full = path && path !== 'index.html' ? path : location.hash.slice(1);
+  // /reply is the writing page, for someone answering a bouquet; who they are answering
+  // is after the '#', so it stays in their browser like the words do
+  const replying = whole === 'reply';
+  const full = replying ? '' : path && path !== 'index.html' ? path : location.hash.slice(1);
   const k = readMark(full);
   const inkStyle = oldInk || k % 2 === 1;
   const code = k ? full.slice(0, 15) : full;
@@ -317,6 +320,11 @@
     (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
       if (c !== code.slice(-12)) return;
       $('hint').hidden = false;
+      // an answer starts from here, not from a blank page
+      for (const a of document.querySelectorAll('.sendback')) {
+        a.textContent = 'Send some back →'; // short enough to share a line with "See the flowers"; the name comes next
+        a.href = '/reply' + (from ? '#' + packWords(from) : '');
+      }
       const open = () => {
         if ($('reveal').hidden) unravel(stage, b, words.trim());
       };
@@ -325,10 +333,66 @@
       $('back').addEventListener('click', closeReveal);
       addEventListener('keydown', (e) => e.key === 'Escape' && !$('reveal').hidden && closeReveal());
     });
+
+    // Writing one back (or one of their own) happens right here: nothing is loaded, the
+    // bouquet makes way for the writing page and the back button brings it back.
+    const own = { size, paper };
+    let writing = false, away = false;
+    const swap = (toWriting, address) => {
+      if (toWriting === away) return;
+      const note = !$('reveal').hidden && $('paper'), box = $('msg');
+      const change = () => {
+        if (note) note.style.viewTransitionName = '';
+        away = toWriting;
+        closeReveal();
+        if (address) history.pushState(null, '', address);
+        $('view').hidden = toWriting;
+        $('compose').hidden = !toWriting;
+        for (const bar of document.querySelectorAll('.by')) bar.hidden = !toWriting;
+        document.title = toWriting ? 'Flowershop — say it with flowers' : 'A bouquet for you';
+        scrollTo(0, 0);
+        if (toWriting) {
+          inkOff(stage);
+          liveOff(stage);
+          if (!writing) { size = undefined; paper = 0; compose(); writing = { size, paper }; } else ({ size, paper } = writing);
+          if (note) box.style.viewTransitionName = 'note';
+        } else {
+          writing = { size, paper };
+          ({ size, paper } = own);
+          b = show(stage, code);
+          draw(stage, code, inkStyle);
+        }
+      };
+      if (!document.startViewTransition || still()) { change(); return; }
+      if (note) note.style.viewTransitionName = 'note';
+      document.startViewTransition(change).finished.finally(() => { box.style.viewTransitionName = ''; });
+    };
+    document.querySelectorAll('.sendback').forEach((a) => a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const to = new URL(a.href);
+      const first = !writing;
+      swap(true, to.pathname + to.hash);
+      if (first && window.counted) counted(to.pathname);
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('msg').focus();
+    }));
+    const here = location.pathname;
+    addEventListener('popstate', () => swap(location.pathname !== here));
   } else {
     $('compose').hidden = false;
     for (const bar of document.querySelectorAll('.by')) bar.hidden = false;
+    compose();
+  }
+
+  // ---------- writing a bouquet ----------
+  function compose() {
     const msg = $('msg');
+    const replying = location.pathname.replace(/\/$/, '') === '/reply';
+    if (replying) {
+      const to = (unpackWords(location.hash.slice(1)) || '').trim().slice(0, 24);
+      $('lede').textContent = 'Your words become a bouquet that exists for that message alone.';
+      $('title').textContent = to ? `Write back to ${to}.` : 'Send some back.';
+    }
     let latest = 0, current = null, style = 'real';
     const setLink = () => {
       if (!current) return;
@@ -423,8 +487,10 @@
         screen({ big: true });
         $('bigbar').focus({ preventScroll: true });
       }
+      const again = current && current.text === msg.value.trim();
       await update();
       fresh();
+      if (!again && window.counted) counted(replying ? '/reply/made' : '/made'); // that one was made, nothing about it
     });
     fresh();
 

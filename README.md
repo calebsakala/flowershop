@@ -9,7 +9,7 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `privacy.html`: the privacy page, at `/privacy`. From the footer it slides up as a sheet instead (`sheet.js` reads the words from this file). Keep it true when anything about messages, links or visit counts changes
 - `bouquet.html`: what bouquet links open. A copy of `index.html` with its own preview card, written by `node cards.js`; run that after every change to `index.html`
-- `vercel.json`: sends every path except `/` and `/privacy` to `bouquet.html`
+- `vercel.json`: sends every path to `bouquet.html`, except `/` and `/reply` (writing one back; the name is after the `#`), which open `index.html`, and `/privacy`
 
 It is a static site with no build step. Any host works as long as unknown paths fall back to `bouquet.html`.
 
@@ -23,7 +23,7 @@ It is a static site with no build step. Any host works as long as unknown paths 
 
 ## Visit counts
 
-`visits.js` counts visits with Vercel Web Analytics. Vercel's script reports the full address, including the part after the `#`, which here holds the message. `visits.js` swaps every address for `/` (making a bouquet) or `/bouquet` (opening one) before anything is sent. Don't replace it with Vercel's standard snippet or package without the same `beforeSend`.
+`visits.js` counts visits with Vercel Web Analytics. Vercel's script reports the full address, including the part after the `#`, which here holds the message. `visits.js` swaps every address for a plain one before anything is sent: `/` (writing), `/made` (a bouquet was made), `/bouquet` (opened one), `/reply` (writing one back) and `/reply/made`. In the Vercel dashboard these show up as pages. Don't replace it with Vercel's standard snippet or package without the same `beforeSend`.
 
 ## Flowers
 
