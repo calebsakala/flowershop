@@ -339,7 +339,7 @@
       const site = location.hostname === 'saidinflowers.vercel.app' ? 'https://www.saidinflowers.com' : location.origin;
       const url = site + '/' + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
-      $('copy').textContent = 'Copy link';
+      $('copy').textContent = $('copybig').textContent = 'Copy link';
       // the send buttons open the app itself (no web page in between), with the link filled in
       const text = encodeURIComponent('A bouquet for you 💐 ' + url);
       $('s-wa').href = 'whatsapp://send?text=' + text;
@@ -363,7 +363,7 @@
       const c = await codeFor(text);
       if (mine !== latest) return;
       const b = show($('preview'), c);
-      $('chosen').textContent = chosen(b);
+      $('chosen').textContent = $('bignames').textContent = chosen(b);
       $('chosen').hidden = false;
       current = { code: c, text };
       draw($('preview'), c, style === 'ink');
@@ -400,11 +400,12 @@
     // If the words change after that, the old link no longer matches them, so
     // it is hidden until the bouquet is made again.
     const make = $('make');
+    const phone = matchMedia('(max-width: 780px)');
     const fresh = () => {
       const text = msg.value.trim();
       make.disabled = !text;
       const stale = !!current && current.text !== text;
-      $('makelabel').textContent = stale ? 'Update bouquet' : 'Create bouquet';
+      $('makelabel').textContent = stale ? 'Update bouquet' : current && phone.matches ? 'See your bouquet' : 'Create bouquet';
       if (stale) { $('linkrow').hidden = true; $('chosen').hidden = true; }
       else if (current) { $('linkrow').hidden = false; $('chosen').hidden = false; }
     };
@@ -415,12 +416,54 @@
       setLink();
     });
     make.addEventListener('click', async () => {
+      if (phone.matches) { // the bouquet takes over the screen, so the drawing starts at that size
+        msg.blur();
+        $('from').blur();
+        history.pushState({ big: true }, ''); // the back button returns to the words
+        screen({ big: true });
+        $('bigbar').focus({ preventScroll: true });
+      }
       await update();
       fresh();
-      // on a phone the bouquet sits below the words: bring it into view
-      if (matchMedia('(max-width: 780px)').matches) $('preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     fresh();
+
+    // Phones: the full-screen bouquet, and the two panels that slide up over it.
+    // Each is a step in the browser's history, so "back" undoes them one by one.
+    const body = document.body.classList;
+    function screen(at) {
+      const big = !!(at && at.big), panel = big && at.panel;
+      body.toggle('big', big);
+      for (const p of ['look', 'send']) body.toggle('panel-' + p, panel === p);
+      for (const id of ['preview', 'editwords', 'bigbar']) $(id).inert = !!panel;
+      if (!big) fresh();
+    }
+    if (history.state && history.state.big) history.replaceState(null, ''); // reloaded: start from the words
+    let leaving = false, next = null; // the browser takes a moment to go back; a tap in between waits for it
+    addEventListener('popstate', (e) => {
+      leaving = false;
+      screen(current && e.state);
+      if (next) { const panel = next; next = null; if (body.contains('big')) slide(panel); }
+    });
+    new ResizeObserver(() => { if ($('bigbar').offsetHeight) document.body.style.setProperty('--bar', $('bigbar').offsetHeight + 'px'); }).observe($('bigbar'));
+    const back = () => {
+      if (leaving) return;
+      leaving = true;
+      screen({ big: !!history.state?.panel }); // what is one step back, straight away
+      history.back();
+    };
+    const slide = (panel) => {
+      if (leaving) { next = panel; return; }
+      history.pushState({ big: true, panel }, '');
+      screen({ big: true, panel });
+      $(panel + 'panel').focus({ preventScroll: true });
+    };
+    $('editwords').addEventListener('click', back);
+    $('opensend').addEventListener('click', () => slide('send'));
+    $('openlook').addEventListener('click', () => slide('look'));
+    $('dim').addEventListener('click', back);
+    document.querySelectorAll('.shut').forEach((el) => el.addEventListener('click', back));
+    addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && phone.matches && back());
     // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
     if (navigator.share) {
       $('s-more').hidden = false;
@@ -429,11 +472,11 @@
         navigator.share({ url }).catch(() => {}); // the link alone, so apps show it as a card
       });
     }
-    $('copy').addEventListener('click', async () => {
+    for (const id of ['copy', 'copybig']) $(id).addEventListener('click', async () => {
       const url = $('link').textContent;
       try {
         await navigator.clipboard.writeText(url);
-        $('copy').textContent = 'Copied';
+        $(id).textContent = 'Copied';
       } catch (e) {
         prompt('Copy this link', url);
       }
