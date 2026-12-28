@@ -1,5 +1,5 @@
 // The writing page on a wide screen: a letter standing in a garden. A small ink flower grows
-// for every word, one at a time and a little behind the typing, and the paper grows with the
+// for every word, one after another in its own time, and the paper grows with the
 // message. The flowers are only company while you write: they say nothing about the bouquet,
 // and nothing typed leaves this page. Phones (780px and under) have none of this.
 window.Garden = () => {
@@ -7,6 +7,8 @@ window.Garden = () => {
   const back = $('gardenback'), front = $('gardenfront'), msg = $('msg'), paper = msg.closest('.letter'), button = $('make'), page = $('compose');
   const wide = matchMedia('(min-width: 781px)');
   const MOST = 60; // flowers
+  const PACE = 6500; // one grows at a time: its stem, its outline, its colour; only then the next. However fast
+                     // the typing, nothing hurries, so there is always something to watch and never much
   const words = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null; // Chinese, Japanese and Thai have no spaces to go by
   const list = () => (words ? [...words.segment(msg.value)].filter((w) => w.isWordLike).map((w) => w.segment) : msg.value.split(/\s+/).filter(Boolean)).slice(0, MOST);
   const COLOURS = ['#ec6489', '#f5bd5d', '#a584d3', '#ea8a72', '#e2a5c1', '#769ccf'];
@@ -33,28 +35,28 @@ window.Garden = () => {
     const leaf = (y, d) => `M${x + lean * (1 - (y - top) / (H - top)) * 0.7} ${y}c${d * 16}-2 ${d * 30}-14 ${d * 32}-28 ${d * -18} 2 ${d * -31} 13 ${d * -32} 28`;
     const line = (d, delay, more = '') => `<path class="line" pathLength="1" style="--d:${delay}s" d="${d}" ${more}/>`;
     const each = (f) => Array.from({ length: n }, (_, k) => f(k)).join('');
-    return line(`M${x} ${H}C${x} ${mid + 40} ${tx} ${mid - 30} ${tx} ${top + 6}`, 0) + line(leaf(mid + 30, 1), 0.9) + line(leaf(mid + 66, -1), 1.2) +
-      each((k) => `<path class="fill" style="--d:1.3s;fill:${fill}" ${turn(k)} d="${petal}"/>`) + each((k) => line(petal, 1.4 + k * 0.18, turn(k))) +
-      `<circle class="line" pathLength="1" style="--d:2.8s" cx="${tx}" cy="${top}" r="${5 * s}"/>` +
+    return line(`M${x} ${H}C${x} ${mid + 40} ${tx} ${mid - 30} ${tx} ${top + 6}`, 0, 'data-stem') + line(leaf(mid + 66, -1), 1.8) + line(leaf(mid + 30, 1), 2.3) +
+      each((k) => `<path class="fill" style="--d:4.4s;fill:${fill}" ${turn(k)} d="${petal}"/>`) + each((k) => line(petal, 3.4 + k * 0.18, turn(k))) +
+      `<circle class="line" pathLength="1" style="--d:4.6s" cx="${tx}" cy="${top}" r="${5 * s}"/>` +
       (p.before ? `<path d="M${x} ${H}v900"/>` : ''); // more stem, underground, for when the paper gets shorter again
   };
 
-  const plant = (still) => {
+  const plant = (still = 0) => { // still: this many are put back at once, already grown
     if (!wide.matches || page.hidden) return;
     const now = list();
     page.classList.toggle('writing', now.length > 0);
     while (bed.length > now.length) { const o = bed.pop().el; o.classList.add('gone'); setTimeout(() => o.remove(), 950); }
-    const one = () => {
+    const one = (grown) => {
       const i = bed.length, p = place(i), key = [...now[i]][0] + i, el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       el.innerHTML = drawing(key, p);
-      if (still) el.classList.add('still');
+      if (grown) el.classList.add('still');
       (p.before ? front : back).append(el);
       bed.push({ el, r: part(hash(key), 3), was: p.before ? p.top(part(hash(key), 3)) : null });
     };
-    if (still) { clearTimeout(next); next = 0; while (bed.length < now.length) one(); return; }
+    if (still) { clearTimeout(next); next = 0; while (bed.length < Math.min(still, now.length)) one(true); }
     if (!next && bed.length < now.length) {
       one();
-      next = setTimeout(() => { next = 0; plant(); }, now.length - bed.length > 15 ? 700 : 1500);
+      next = setTimeout(() => { next = 0; plant(); }, PACE);
     }
   };
 
@@ -82,7 +84,7 @@ window.Garden = () => {
     if (h > most) { msg.classList.add('full'); msg.scrollTop = end ? msg.scrollHeight : at; edges(); }
     bed.forEach((f, i) => { if (f.was !== null) f.el.style.transform = `translateY(${place(i).top(f.r) - f.was}px)`; });
   };
-  const again = () => { bed.forEach((f) => f.el.remove()); bed = []; fit(); plant(true); };
+  const again = () => { const had = bed.length; bed.forEach((f) => f.el.remove()); bed = []; fit(); plant(had); };
 
   msg.addEventListener('scroll', edges);
   msg.addEventListener('input', () => { fit(); plant(); });
