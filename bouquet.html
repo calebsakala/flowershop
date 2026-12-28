@@ -330,6 +330,16 @@
   @media (max-width: 370px) { .paper .again { font-size: .84rem; gap: .5rem; } .paper .again button { padding: .55rem .9rem; font-size: .84rem; } }
   .paper > * { opacity: 0; }
   #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
+  /* slim scrollbars, for the page and everything in it; Firefox has only its own two settings */
+  html { --bar: rgba(58,47,42,.24); --bar-on: rgba(58,47,42,.45); }
+  html:has(body.dark) { --bar: rgba(255,250,242,.28); --bar-on: rgba(255,250,242,.5); }
+  .sheet { --bar: rgba(58,47,42,.24); --bar-on: rgba(58,47,42,.45); }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-thumb { min-height: 40px; border: 3.5px solid transparent; border-radius: 99px; background: var(--bar) content-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--bar-on); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--bar) transparent; } }
 </style>
 </head>
 <body>

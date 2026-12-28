@@ -24,6 +24,16 @@
   ol { margin: 0 0 .8rem; padding-left: 1.4rem; }
   li { margin: 0 0 .5rem; padding-left: .2rem; }
   .date { margin-top: 2.6rem; font-size: .95rem; color: rgba(58,47,42,.72); }
+  /* slim scrollbars, for the page and everything in it; Firefox has only its own two settings */
+  html { --bar: rgba(58,47,42,.24); --bar-on: rgba(58,47,42,.45); }
+  html:has(body.dark) { --bar: rgba(255,250,242,.28); --bar-on: rgba(255,250,242,.5); }
+  .sheet { --bar: rgba(58,47,42,.24); --bar-on: rgba(58,47,42,.45); }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-thumb { min-height: 40px; border: 3.5px solid transparent; border-radius: 99px; background: var(--bar) content-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--bar-on); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--bar) transparent; } }
 </style>
 </head>
 <body>
