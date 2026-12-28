@@ -427,6 +427,8 @@
       const site = location.hostname === 'saidinflowers.vercel.app' ? 'https://www.saidinflowers.com' : location.origin;
       const url = site + '/' + (Lang.code === 'en' ? '' : Lang.code + '/') + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
+      $('slipwords').textContent = current.text.replace(/\s+/g, ' ');
+      $('slipname').textContent = name ? Lang.t('tag', 'from {n}', { n: name }) : '';
       $('copy').textContent = $('copybig').textContent = Lang.t('copy', 'Copy link');
       const card = Lang.t('card', 'A bouquet for you');
       // the send buttons open the app itself (no web page in between), with the link filled in
@@ -522,10 +524,12 @@
     // Each is a step in the browser's history, so "back" undoes them one by one.
     const body = document.body.classList;
     function screen(at) {
-      const big = !!(at && at.big), panel = big && at.panel;
+      const big = !!(at && at.big), panel = big && at.panel, note = big && at.note && current;
       body.toggle('big', big);
       for (const p of ['look', 'send']) body.toggle('panel-' + p, panel === p);
       for (const id of ['preview', 'editwords', 'bigbar']) $(id).inert = !!panel && phone.matches; // a wide screen shows both at once
+      if (note && $('reveal').hidden) unravel($('preview'), shown, current.text);
+      if (!note && !$('reveal').hidden) closeReveal();
       if (!big) fresh();
     }
     if (history.state && history.state.big) history.replaceState(null, ''); // reloaded: start from the words
@@ -539,7 +543,7 @@
     const back = () => {
       if (leaving) return;
       leaving = true;
-      screen({ big: !!history.state?.panel }); // what is one step back, straight away
+      screen({ big: !!(history.state?.panel || history.state?.note) }); // what is one step back, straight away
       history.back();
     };
     const slide = (panel) => {
@@ -548,6 +552,26 @@
       screen({ big: true, panel });
       $(panel + 'panel').focus({ preventScroll: true });
     };
+    // On a wide screen, a click on the flowers opens the note just as the other person will see
+    // it. Only a click: turning the bouquet by dragging it, or a press beside it, doesn't.
+    const read = () => {
+      if (phone.matches || leaving || !current || !body.contains('big') || history.state?.note) return;
+      history.pushState({ big: true, note: true }, '');
+      screen({ big: true, note: true });
+      $('back').focus({ preventScroll: true });
+    };
+    let press = null;
+    $('preview').addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, far: false }; }, true);
+    addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press.far = true; }, true);
+    $('preview').addEventListener('click', (e) => {
+      if (!press || press.far) return;
+      const r = $('preview').getBoundingClientRect(), s = Math.min(r.width / 800, r.height / 1000); // the bouquet's own 800 x 1000 frame
+      const x = (e.clientX - r.left - r.width / 2) / s, y = (e.clientY - r.top - r.height / 2) / s + 500;
+      if (Math.hypot(x / 370, (y - 430) / 340) < 1 || (Math.abs(x) < 170 && y > 600 && y < 980)) read();
+    });
+    $('slip').addEventListener('click', read);
+    $('back').addEventListener('click', () => history.state?.note && back());
+    $('reveal').addEventListener('click', (e) => e.target === $('reveal') && history.state?.note && back());
     $('editwords').addEventListener('click', back);
     $('opensend').addEventListener('click', () => slide('send'));
     $('openlook').addEventListener('click', () => slide('look'));
