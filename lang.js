@@ -1,6 +1,6 @@
 // The site's languages. The page is written in English; the others are in lang/<code>.json,
-// fetched only when needed. The browser's language is used unless another is picked from
-// the menu, and that choice is kept in this browser only.
+// fetched only when needed. The browser's language is used unless another is picked at
+// the top of the page, and that choice is kept in this browser only.
 //   data-t="key"           an element's words
 //   data-attr="name:key"   an attribute's words
 //   Lang.t('key', 'English {n}', { n: name })   words set by scripts

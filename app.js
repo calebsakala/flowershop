@@ -555,17 +555,13 @@
     $('dim').addEventListener('click', back);
     document.querySelectorAll('.shut').forEach((el) => el.addEventListener('click', back));
     addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && phone.matches && back());
-    // the language menu, and saying everything again when it changes
-    const menu = $('language');
-    menu.innerHTML = Object.entries(Lang.names).map(([c, n]) => `<option value="${c}" lang="${c}">${n}</option>`).join('');
+    // say everything again when the language changes
     const retell = () => {
-      menu.value = Lang.code;
       greet();
       fresh();
       Bouquet.papers.forEach((p, i) => { const el = document.querySelector(`#papers [data-paper="${i}"]`), n = Lang.paper(p.name); el.title = n; el.setAttribute('aria-label', n); });
       if (current) { $('chosen').textContent = $('bignames').textContent = chosen(shown); drawTag($('preview')); setLink(); }
     };
-    menu.addEventListener('change', () => Lang.choose(menu.value));
     Lang.onChange(retell);
     retell();
     // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
