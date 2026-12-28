@@ -7,7 +7,8 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `live/`: the realistic style, drawn live over the pictures (see below)
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
-- `vercel.json`: sends every path to `index.html`
+- `privacy.html`: the privacy page, at `/privacy`. Keep it true when anything about messages, links or visit counts changes
+- `vercel.json`: sends every path except `/privacy` to `index.html`
 
 It is a static site with no build step. Any host works as long as unknown paths fall back to `index.html`.
 
