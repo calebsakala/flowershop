@@ -10,8 +10,15 @@
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) return;
   const path = location.pathname.replace(/^\/(index\.html)?|\/$/g, '');
   const page = path === 'reply' ? '/reply' : path || location.hash.slice(1) ? '/bouquet' : '/';
+  // The first visit is reported on its own; after that only what app.js asks for, since
+  // moving between a bouquet and the writing page loads nothing new.
   let at = page;
-  window.vaq = [['beforeSend', (event) => ({ type: event.type, url: location.origin + at })]];
+  window.vaq = [['beforeSend', (event) => {
+    if (!at) return null;
+    const url = location.origin + at;
+    at = null;
+    return { type: event.type, url };
+  }]];
   window.va = (...args) => window.vaq.push(args);
   const script = document.createElement('script');
   script.src = '/_vercel/insights/script.js';
@@ -19,11 +26,11 @@
   let ready = false;
   script.addEventListener('load', () => { ready = true; });
   document.head.append(script);
-  // app.js calls this when a bouquet has been made: '/made' or '/reply/made'
+  // app.js calls this with '/made' or '/reply/made' when a bouquet has been made, and with
+  // '/reply' or '/' when someone goes on from a bouquet to write one
   window.counted = (what) => {
     if (!ready) { script.addEventListener('load', () => counted(what), { once: true }); return; }
     at = what;
-    window.va('pageview', {}); // reads the address straight away
-    at = page;
+    window.va('pageview', {}); // reads it straight away
   };
 })();

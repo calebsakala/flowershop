@@ -84,6 +84,10 @@
     #compose .bouquet { justify-self: center; max-width: 480px; max-height: 92vh; }
   }
 
+  /* from a bouquet to writing one back, without leaving: the note becomes the box you write in */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3,.7,.2,1); }
+  ::view-transition-old(note), ::view-transition-new(note) { height: 100%; width: 100%; object-fit: cover; object-position: 0 0; overflow: clip; }
+
   /* Phones: once made, the bouquet takes over the screen (body.big), with one button to
      send it. The look and the ways to send it, which sit in the page on a wide screen,
      slide up from the bottom instead (body.panel-look, body.panel-send). */
@@ -302,11 +306,10 @@
   .paper .scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -.5rem; padding: 0 .5rem 1.2rem;
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent); }
   .paper .again { flex: none; margin-top: .4rem; display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .9rem; color: rgba(58,47,42,.7); }
-  .paper .again button { white-space: nowrap; }
-  .sendback { overflow-wrap: anywhere; }
-  /* most people send some back, so that is the button */
-  .paper .again .sendback { padding: .7rem 1.3rem; border-radius: 999px; background: #3a2f2a; color: #fbf6ec; font-size: 1rem; line-height: 1.3; text-align: center; text-decoration: none; }
-  .paper .again button { min-height: 44px; padding: 0 .2rem; background: none; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+  .paper .again button { background: #3a2f2a; color: #fbf6ec; }
+  .paper .again { flex-wrap: nowrap; }
+  .paper .again > * { white-space: nowrap; }
+  @media (max-width: 370px) { .paper .again { font-size: .84rem; gap: .5rem; } .paper .again button { padding: .55rem .9rem; font-size: .84rem; } }
   .paper > * { opacity: 0; }
   #reveal.open .paper > * { opacity: 1; transition: opacity .15s ease; }
 </style>
