@@ -5,6 +5,7 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `index.html`, `app.js`: the compose page and the bouquet page (`/<code>`)
 - `flowers.js`: the bouquet engine. `Bouquet.render(code)` returns an SVG.
 - `live/`: the realistic style, drawn live over the pictures (see below)
+- `garden.js`: the writing page on wide screens, a letter in a garden that grows as you write. Its flowers have nothing to do with the bouquet, and the page says so. Phones keep the plain page
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `privacy.html`: the privacy page, at `/privacy`. From the footer it slides up as a sheet instead (`sheet.js` reads the words from this file). Keep it true when anything about messages, links or visit counts changes

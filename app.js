@@ -417,8 +417,6 @@
       $('title').textContent = to ? Lang.t('replyTo', 'Write back to {n}.', { n: to }) : Lang.t('reply', 'Send some back.');
     };
     greet();
-    // on a wide screen there is room to show what comes out: one bouquet, as an example
-    if (innerWidth > 780) $('preview').innerHTML = Bouquet.render('AAAlGVcgmK2e-Mf', { rendered }).svg;
     let latest = 0, current = null, shown = null, style = 'real';
     const setLink = () => {
       if (!current) return;
@@ -556,6 +554,7 @@
     $('dim').addEventListener('click', back);
     document.querySelectorAll('.shut').forEach((el) => el.addEventListener('click', back));
     addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && !document.querySelector('dialog[open]') && back());
+    Garden(); // on wide screens the page is a letter in a garden
     // say everything again when the language changes
     const retell = () => {
       greet();
