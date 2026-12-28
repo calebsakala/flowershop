@@ -95,13 +95,14 @@
     } catch { location.href = link.href; }
   });
 
-  // ---- how this works: phones only, from the foot of the writing page
+  // ---- how this works, from the foot of the writing page
   document.getElementById('works').addEventListener('click', () => (sheets.works || make('works', (sheet, text) => {
-    if (!text.firstChild) text.innerHTML = '<h1></h1><p></p><p></p>';
-    const say = [Lang.t('works', 'How this works'), Lang.t('lede2', 'Your words become a bouquet that exists for that message alone.'),
-      Lang.t('note', 'They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website\'s server.')];
-    say.forEach((words, i) => { text.children[i].textContent = words; });
-    sheet.setAttribute('aria-label', say[0]);
+    const name = Lang.t('works', 'How this works');
+    text.innerHTML = `<h1>${name}</h1><ol><li>${Lang.t('works:write', '<strong>Write your message.</strong> Every word shapes the bouquet.')}</li>`
+      + `<li>${Lang.t('works:send', '<strong>Send the link.</strong> Copy it, or send it on WhatsApp, Telegram or email.')}</li>`
+      + `<li>${Lang.t('works:open', '<strong>They tap the flowers.</strong> Your note unfolds.')}</li></ol>`
+      + `<p>${Lang.t('works:private', 'Your message is never stored. It travels inside the link.')}</p>`;
+    sheet.setAttribute('aria-label', name);
   })).show());
 
   // ---- languages: the button at the top says the code, the sheet lists them all
