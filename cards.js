@@ -5,7 +5,7 @@ const fs = require('fs');
 const file = (name) => require('path').join(__dirname, name);
 const card = {
   'og:title': 'A bouquet for you',
-  'og:description': 'Someone sent you flowers with a note inside. Tap to open it.',
+  'og:description': 'I wrote you something. Tap to read it.',
 };
 let page = fs.readFileSync(file('index.html'), 'utf8');
 for (const [name, text] of Object.entries(card)) {
