@@ -82,6 +82,7 @@
   function show(target, code) {
     const b = Bouquet.render(code, { rendered, size, paper });
     target.innerHTML = b.svg;
+    if (Lang.translated) target.querySelector('svg').setAttribute('aria-label', Lang.flowers(b.names)); // for screen readers
     // restart the entrance animation
     target.style.animation = 'none';
     void target.offsetWidth;
@@ -115,7 +116,10 @@
     }
     target.append(el); // on top of the picture and of any ink drawing
     const text = el.querySelector('text');
-    text.textContent = 'from ' + target._tag;
+    let words = Lang.t('tag', 'from {n}', { n: target._tag });
+    // in Arabic, Persian and Urdu a name in other letters goes to the left of "from"
+    if (document.documentElement.dir === 'rtl' && !/^[\u0590-\u08ff]/.test(target._tag)) words = target._tag + ' ' + words.replace(target._tag, '').trim();
+    text.textContent = words;
     const w = Math.max(130, 58 + text.getComputedTextLength());
     el.querySelector('.card').setAttribute('d', `M0 0L19 -27H${w - 6}Q${w} -27 ${w} -21V21Q${w} 27 ${w - 6} 27H19Z`);
   }
@@ -134,7 +138,7 @@
       `<path pathLength="1" style="--d:.35s" d="${leafL}"/><path pathLength="1" style="--d:.5s" d="${leafR}"/>` +
       turns.map((a, i) => `<path pathLength="1" style="--d:${(0.7 + i * 0.13).toFixed(2)}s" d="${petal}" transform="rotate(${a} 48 44)"/>`).join('') +
       `<circle pathLength="1" style="--d:1.5s" cx="48" cy="44" r="5"/></svg>` +
-      `<span>Picking your flowers</span><i><b></b></i>`;
+      `<span>${Lang.t('picking', 'Picking your flowers')}</span><i><b></b></i>`;
     return load;
   }
 
@@ -222,9 +226,16 @@
     mother: 'Your words are for a mother', night: 'Your words feel like night',
   };
   function chosen(b) {
+    if (Lang.translated) return Lang.flowers(b.meanings.slice(0, 3).map(([n]) => n));
     const list = b.meanings.slice(0, 3).map(([n, m]) => `${n} for ${m}`);
     const said = list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
     return MOODS[b.theme] ? `${MOODS[b.theme]}, so: ${said}.` : `${said.charAt(0).toUpperCase() + said.slice(1)}.`;
+  }
+
+  // every flower in the bouquet, with what it means
+  function meaning(b) {
+    if (Lang.translated) return Lang.flowers(b.meanings.length ? b.meanings.map(([n]) => n) : b.names);
+    return b.meanings.length ? b.meanings.map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ') : sentence(b.names);
   }
 
   function sentence(names) {
@@ -237,7 +248,7 @@
   // "Read it": the note opens straight away over the bouquet, no animation to wait through
   function unravel(stage, b, words) {
     $('words').textContent = words;
-    $('sign').textContent = b.meanings.length
+    $('sign').textContent = Lang.translated ? Lang.flowers((b.meanings.length ? b.meanings.map(([n]) => n) : b.names).slice(0, 4)) : b.meanings.length
       ? b.meanings.slice(0, 4).map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ')
       : sentence(b.names) + ', for you.';
     const reveal = $('reveal');
@@ -278,7 +289,9 @@
 
   // ---------- pages ----------
   // (For a few minutes ink links were /ink/<code>; those still open in ink.)
-  const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
+  // (A link made in another language starts with it, as in /hu/<code>, so that its preview
+  // card speaks the sender's language. The page itself is in the reader's.)
+  const whole = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '')).replace(Lang.prefix, '');
   const oldInk = whole.startsWith('ink/');
   const path = oldInk ? whole.slice(4) : whole;
   // /reply is the writing page, for someone answering a bouquet; who they are answering
@@ -297,13 +310,12 @@
     const stage = $('stage');
     let b = show(stage, code);
     // why each flower is there (the old language of flowers); older bouquets only have names
-    $('names').textContent = b.meanings.length
-      ? b.meanings.map(([n, m]) => `${n.charAt(0).toUpperCase() + n.slice(1)} for ${m}`).join(' · ')
-      : sentence(b.names);
+    $('names').textContent = meaning(b);
     // the band under the bouquet is as tall as its words; the bouquet takes the rest of the screen
     const foot = document.querySelector('#view footer');
     new ResizeObserver(() => $('view').style.setProperty('--foot', foot.offsetHeight + 'px')).observe(foot);
-    document.title = 'A bouquet for you';
+    document.title = Lang.t('card', 'A bouquet for you');
+    let noted = false;
 
     draw(stage, code, inkStyle);
 
@@ -313,18 +325,27 @@
     const from = path && namePart ? (unpackWords(namePart) || '').trim().slice(0, 24) : '';
     if (from) {
       setTag(stage, from);
-      $('hint').querySelector('span').textContent = from + ' left you a note';
     }
+    const say = () => {
+      $('hint').querySelector('span').textContent = from ? Lang.t('hintFrom', '{n} left you a note', { n: from }) : Lang.t('hint', 'Someone left you a note');
+      for (const a of document.querySelectorAll('.sendback')) a.textContent = (noted ? Lang.t('back', 'Send some back') : Lang.t('own', 'Send your own')) + ' ' + Lang.arrow();
+    };
+    say();
+    Lang.onChange(() => {
+      say();
+      $('names').textContent = meaning(b);
+      drawTag(stage);
+      if (!away) document.title = Lang.t('card', 'A bouquet for you');
+    });
     // only show words that really belong to this bouquet
     // (the fingerprint is the last 12 characters of every code, old or new)
     (words ? fingerprint(words) : Promise.resolve(null)).then((c) => {
       if (c !== code.slice(-12)) return;
       $('hint').hidden = false;
       // an answer starts from here, not from a blank page
-      for (const a of document.querySelectorAll('.sendback')) {
-        a.textContent = 'Send some back →'; // short enough to share a line with "See the flowers"; the name comes next
-        a.href = '/reply' + (from ? '#' + packWords(from) : '');
-      }
+      for (const a of document.querySelectorAll('.sendback')) a.href = '/reply' + (from ? '#' + packWords(from) : '');
+      noted = true; // "Send some back": short enough to share a line with "See the flowers"; the name comes next
+      say();
       const open = () => {
         if ($('reveal').hidden) unravel(stage, b, words.trim());
       };
@@ -349,7 +370,7 @@
         $('view').hidden = toWriting;
         $('compose').hidden = !toWriting;
         for (const bar of document.querySelectorAll('.by')) bar.hidden = !toWriting;
-        document.title = toWriting ? 'Said in Flowers: your words, as a bouquet' : 'A bouquet for you';
+        document.title = toWriting ? 'Said in Flowers: ' + Lang.t('tagline', 'your words, as a bouquet') : Lang.t('card', 'A bouquet for you');
         scrollTo(0, 0);
         if (toWriting) {
           inkOff(stage);
@@ -388,12 +409,15 @@
   function compose() {
     const msg = $('msg');
     const replying = location.pathname.replace(/\/$/, '') === '/reply';
-    if (replying) {
-      const to = (unpackWords(location.hash.slice(1)) || '').trim().slice(0, 24);
-      $('lede').textContent = 'Your words become a bouquet that exists for that message alone.';
-      $('title').textContent = to ? `Write back to ${to}.` : 'Send some back.';
-    }
-    let latest = 0, current = null, style = 'real';
+    const to = replying ? (unpackWords(location.hash.slice(1)) || '').trim().slice(0, 24) : '';
+    const greet = () => {
+      document.title = 'Said in Flowers: ' + Lang.t('tagline', 'your words, as a bouquet');
+      if (!replying) return;
+      $('lede').textContent = Lang.t('lede2', 'Your words become a bouquet that exists for that message alone.');
+      $('title').textContent = to ? Lang.t('replyTo', 'Write back to {n}.', { n: to }) : Lang.t('reply', 'Send some back.');
+    };
+    greet();
+    let latest = 0, current = null, shown = null, style = 'real';
     const setLink = () => {
       if (!current) return;
       // the style and number the sender picked are part of the code; the words always go along
@@ -401,17 +425,18 @@
       const name = $('from').value.trim().slice(0, 24);
       // bouquets made at the old address get links to the new one
       const site = location.hostname === 'saidinflowers.vercel.app' ? 'https://www.saidinflowers.com' : location.origin;
-      const url = site + '/' + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
+      const url = site + '/' + (Lang.code === 'en' ? '' : Lang.code + '/') + current.code + optionMark(current.code, kk) + '#' + packMessage(current.text) + (name ? '.' + packWords(name) : '');
       $('link').textContent = url;
-      $('copy').textContent = $('copybig').textContent = 'Copy link';
+      $('copy').textContent = $('copybig').textContent = Lang.t('copy', 'Copy link');
+      const card = Lang.t('card', 'A bouquet for you');
       // the send buttons open the app itself (no web page in between), with the link filled in
-      const text = encodeURIComponent('A bouquet for you 💐 ' + url);
+      const text = encodeURIComponent(card + ' 💐 ' + url);
       $('s-wa').href = 'whatsapp://send?text=' + text;
-      $('s-tg').href = 'tg://msg_url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent('A bouquet for you 💐');
+      $('s-tg').href = 'tg://msg_url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(card + ' 💐');
       $('s-fb').href = 'fb-messenger://share?link=' + encodeURIComponent(url);
       // Messages turns a link sent on its own into a neat preview card instead of the long raw link
       $('s-sms').href = 'sms:?&body=' + encodeURIComponent(url);
-      $('s-mail').href = 'mailto:?subject=' + encodeURIComponent('A bouquet for you') + '&body=' + text;
+      $('s-mail').href = 'mailto:?subject=' + encodeURIComponent(card) + '&body=' + text;
     };
     const update = async () => {
       const text = msg.value.trim();
@@ -426,7 +451,7 @@
       }
       const c = await codeFor(text);
       if (mine !== latest) return;
-      const b = show($('preview'), c);
+      const b = (shown = show($('preview'), c));
       $('chosen').textContent = $('bignames').textContent = chosen(b);
       $('chosen').hidden = false;
       current = { code: c, text };
@@ -469,7 +494,7 @@
       const text = msg.value.trim();
       make.disabled = !text;
       const stale = !!current && current.text !== text;
-      $('makelabel').textContent = stale ? 'Update bouquet' : current && phone.matches ? 'See your bouquet' : 'Create bouquet';
+      $('makelabel').textContent = stale ? Lang.t('update', 'Update bouquet') : current && phone.matches ? Lang.t('see', 'See your bouquet') : Lang.t('create', 'Create bouquet');
       if (stale) { $('linkrow').hidden = true; $('chosen').hidden = true; }
       else if (current) { $('linkrow').hidden = false; $('chosen').hidden = false; }
     };
@@ -530,6 +555,15 @@
     $('dim').addEventListener('click', back);
     document.querySelectorAll('.shut').forEach((el) => el.addEventListener('click', back));
     addEventListener('keydown', (e) => e.key === 'Escape' && history.state && history.state.big && phone.matches && back());
+    // say everything again when the language changes
+    const retell = () => {
+      greet();
+      fresh();
+      Bouquet.papers.forEach((p, i) => { const el = document.querySelector(`#papers [data-paper="${i}"]`), n = Lang.paper(p.name); el.title = n; el.setAttribute('aria-label', n); });
+      if (current) { $('chosen').textContent = $('bignames').textContent = chosen(shown); drawTag($('preview')); setLink(); }
+    };
+    Lang.onChange(retell);
+    retell();
     // the phone's own share sheet: Instagram, Signal, Snapchat and the rest
     if (navigator.share) {
       $('s-more').hidden = false;
@@ -542,9 +576,9 @@
       const url = $('link').textContent;
       try {
         await navigator.clipboard.writeText(url);
-        $(id).textContent = 'Copied';
+        $(id).textContent = Lang.t('copied', 'Copied');
       } catch (e) {
-        prompt('Copy this link', url);
+        prompt(Lang.t('copy', 'Copy link'), url);
       }
     });
   }

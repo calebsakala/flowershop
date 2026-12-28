@@ -9,6 +9,8 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
 - `privacy.html`: the privacy page, at `/privacy`. From the footer it slides up as a sheet instead (`sheet.js` reads the words from this file). Keep it true when anything about messages, links or visit counts changes
 - `bouquet.html`: what bouquet links open. A copy of `index.html` with its own preview card, written by `node cards.js`; run that after every change to `index.html`
+- `lang.js`, `lang/`: the site in 31 languages. It opens in the browser's language, and the button at the top right changes it. Links made in another language start with it (`/hu/<code>`), so their preview card is in the sender's language while the page is in the reader's. `cards.js` writes those pages to `cards/` on each deploy
+- `translations.js`: checks the translations, see below
 - `vercel.json`: sends every path to `bouquet.html`, except `/` and `/reply` (writing one back; the name is after the `#`), which open `index.html`, and `/privacy`
 
 It is a static site with no build step. Any host works as long as unknown paths fall back to `bouquet.html`.
@@ -84,3 +86,15 @@ The hand-drawn style (`?flat`) must never change, and neither may the layout of 
 ```
 git show HEAD:flowers.js > /tmp/old.js && node test/regress.js /tmp/old.js flowers.js 400
 ```
+
+## Translations
+
+The English lives where it is used: `data-t="key"` and `data-attr="name:key"` in the pages, `Lang.t('key', 'English')` in the scripts, and flower names and meanings in `flowers.js`. **When any English changes, or new English is added, translate it into all 30 other languages in the same change:**
+
+1. `node translations.js todo` writes `todo.json` with everything that needs translating
+2. fill in every language
+3. `node translations.js save`, then `node cards.js`
+
+Every deploy runs `node translations.js` first and fails if the English has changed since it was translated, a language lacks a text, a translation lost a `{name}` or a link, or a page shows text with no key. Texts nothing uses any more are removed by themselves. Don't edit `lang/en.json` by hand: it records which English the translations were made from. Fixing the wording of one language is a plain edit in `lang/<code>.json`.
+
+**Flower meanings are local, not translated.** The `flower:` lines give what a flower means to people who speak that language, from their own flower language and customs, so they often differ from the English. Chrysanthemums are "joy" in English but stand on graves in Hungary, Poland, France, Italy and elsewhere, so there they are a love that doesn't fade. Every meaning should be true there and still nice to receive; if there is no local one, translate the English.

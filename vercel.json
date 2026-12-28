@@ -1,7 +1,12 @@
 {
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node translations.js && node cards.js",
+  "outputDirectory": ".",
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/reply", "destination": "/index.html" },
+    { "source": "/:lang(ar|bn|zh|cs|da|nl|fi|fr|de|el|hi|hu|id|it|ja|ko|ms|no|fa|pl|pt|ro|ru|es|sv|th|tr|uk|ur|vi)/:rest*", "destination": "/cards/:lang.html" },
     { "source": "/(.*)", "destination": "/bouquet.html" }
   ]
 }
