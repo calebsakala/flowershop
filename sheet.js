@@ -1,5 +1,5 @@
 // Sheets that slide up over the page you are on, so nothing you have typed goes away:
-// the privacy page, and the list of languages. The privacy words come from privacy.html,
+// the privacy page, how this works, and the list of languages. The privacy words come from privacy.html,
 // which stays a page of its own at /privacy: for its address, for new tabs, and if
 // anything here fails.
 (() => {
@@ -94,6 +94,15 @@
       })).show();
     } catch { location.href = link.href; }
   });
+
+  // ---- how this works: phones only, from the foot of the writing page
+  document.getElementById('works').addEventListener('click', () => (sheets.works || make('works', (sheet, text) => {
+    if (!text.firstChild) text.innerHTML = '<h1></h1><p></p><p></p>';
+    const say = [Lang.t('works', 'How this works'), Lang.t('lede2', 'Your words become a bouquet that exists for that message alone.'),
+      Lang.t('note', 'They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website\'s server.')];
+    say.forEach((words, i) => { text.children[i].textContent = words; });
+    sheet.setAttribute('aria-label', say[0]);
+  })).show());
 
   // ---- languages: the button at the top says the code, the sheet lists them all
   const button = document.getElementById('language');
