@@ -7,7 +7,7 @@ Write a message, get a link. The link opens a bouquet drawn from a fingerprint o
 - `live/`: the realistic style, drawn live over the pictures (see below)
 - `alive.js`: the living bouquet. Flowers lean away from the pointer, and a click ruffles them.
 - `blender/flowers.py`: builds every flower procedurally in Blender and renders it to `assets/`
-- `privacy.html`: the privacy page, at `/privacy`. Keep it true when anything about messages, links or visit counts changes
+- `privacy.html`: the privacy page, at `/privacy`. From the footer it slides up as a sheet instead (`sheet.js` reads the words from this file). Keep it true when anything about messages, links or visit counts changes
 - `bouquet.html`: what bouquet links open. A copy of `index.html` with its own preview card, written by `node cards.js`; run that after every change to `index.html`
 - `vercel.json`: sends every path except `/` and `/privacy` to `bouquet.html`
 

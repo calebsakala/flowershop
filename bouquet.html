@@ -83,6 +83,76 @@
     #compose .bouquet { justify-self: center; max-width: 480px; max-height: 92vh; }
   }
 
+  /* Phones: once made, the bouquet takes over the screen (body.big), with one button to
+     send it. The look and the ways to send it, which sit in the page on a wide screen,
+     slide up from the bottom instead (body.panel-look, body.panel-send). */
+  .panelhead, .copybig, .bigtop, .bigbar, .dim { display: none; }
+  @media (max-width: 780px) {
+    body:not(.big) #linkrow, body:not(.big) #chosen, body:not(.big) #preview { display: none; }
+    html:has(body.big) { overflow: hidden; }
+    body.big .by, body.big #compose .words > :not(#linkrow) { visibility: hidden; }
+    body.big #compose #preview { position: fixed; z-index: 3; inset: 0 0 calc(var(--bar, 14rem) - 5rem); justify-self: stretch; align-self: stretch; width: 100%; max-width: none; height: auto; max-height: none; aspect-ratio: auto; background: var(--bg); }
+    body.big #preview .liveview { border-radius: 0; }
+    body.big::before { content: ""; position: fixed; inset: 0; z-index: 2; background: #2c2420; }
+    body.big .bigtop { display: block; position: fixed; z-index: 4; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
+    body.big .bigbar { display: grid; gap: .7rem; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 5.2rem 1.25rem calc(.8rem + env(safe-area-inset-bottom)); outline: none; pointer-events: none;
+      background: linear-gradient(transparent, #2c2420 4.7rem); color: #fff6ea; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+    .bigbar > * { pointer-events: auto; }
+    .bigbar .names { margin: 0; font-style: italic; line-height: 1.4; }
+    .bigbar button { min-height: 54px; font-size: 1.12rem; background: #fff6ea; color: #3a2f2a; }
+    .bigbar button.plain { justify-self: center; min-height: 44px; font-size: 1rem; background: none; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+    body.big .dim { display: block; position: fixed; inset: 0; z-index: 5; background: rgba(40,28,22,.42); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+    body.panel-look .dim, body.panel-send .dim { opacity: 1; pointer-events: auto; }
+
+    body.big #linkrow { border: 0; background: none; }
+    body.big #linkrow .link { display: none; }
+    body.big .tray, body.big .send { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-height: 92dvh; overflow-y: auto; outline: none; margin: 0; border: 0;
+      padding: .7rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fbf5ea; color: #3a2f2a; --ink: #3a2f2a; --bg: #fbf5ea; --soft: rgba(58,47,42,.72); --line: rgba(58,47,42,.16);
+      transform: translateY(104%); visibility: hidden; transition: transform .38s cubic-bezier(.4,0,.7,.4), visibility 0s .38s; }
+    body.panel-look .tray, body.panel-send .send { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2,.85,.25,1); }
+    .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
+    .panelhead h2 { font-weight: 400; font-size: 1.4rem; margin: 0; color: #3a2f2a; }
+    .panelhead .shut { width: 44px; height: 44px; margin-right: -12px; padding: 0; display: grid; place-items: center; background: none; color: #3a2f2a; }
+    body.big .tray { gap: .8rem; }
+    body.big .tray .rule { display: none; }
+    body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
+    body.big .tray .seg button { flex: 1; min-height: 44px; font-size: 1rem; }
+    body.big .tray .paperrow { padding: 0; flex-wrap: wrap; }
+    body.big .tray #paperlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    body.big .tray .swatches { flex: 1; justify-content: space-between; }
+    body.big .tray .swatches button { width: 44px; height: 44px; }
+    body.big .tray .swatches span { width: 28px; height: 28px; margin: 0; }
+    body.big .send { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+    body.big .send > span { display: none; }
+    body.big .send .app { flex-direction: column; justify-content: center; gap: .3rem; min-height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fffaf2; color: #3a2f2a; font-size: .95rem; opacity: 1; }
+    body.big .send .app[hidden] { display: none !important; }
+    body.big .send svg { width: 22px; height: 22px; }
+    .copybig { display: block; grid-column: 1 / -1; min-height: 50px; border: 1px solid var(--line); background: #fffaf2; color: #3a2f2a; font-size: 1rem; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+  @media (max-width: 780px) and (prefers-reduced-motion: reduce) { body.big .bigbar { animation: none; } body.big .tray, body.big .send, .dim { transition: none !important; } }
+
+  /* the privacy page, sliding up over this one (sheet.js) */
+  .sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; touch-action: none;
+    background: rgba(40,28,22,0); color: #3a2f2a; transition: background .38s ease; }
+  .sheet::backdrop { background: none; }
+  .sheet.up { background: rgba(40,28,22,.38); }
+  /* fixed, not absolute: inside a fixed parent on a scrolled page, Safari slides it in from the top */
+  .sheet .panel { position: fixed; left: 0; right: 0; bottom: 0; max-width: 42rem; max-height: 90vh; max-height: 90dvh; margin: 0 auto; display: flex; flex-direction: column;
+    background: #fffaf2; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 50px rgba(40,28,22,.22); transform: translateY(105%); transition: transform .38s cubic-bezier(.4,0,.7,.4); }
+  .sheet.up .panel { transform: none; transition: transform .52s cubic-bezier(.2,.85,.25,1); }
+  .sheet .grip { flex: none; position: relative; height: 60px; cursor: grab; }
+  .sheet .grip i { position: absolute; left: 50%; top: 11px; width: 42px; height: 4px; margin-left: -21px; border-radius: 2px; background: rgba(58,47,42,.25); }
+  .sheet .grip button { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; color: inherit; }
+  .sheet .text { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; padding: 0 1.6rem calc(2.4rem + env(safe-area-inset-bottom)); font-size: 1.08rem; line-height: 1.6; }
+  .sheet h1 { font-size: clamp(1.9rem, 6.5vw, 2.5rem); line-height: 1.15; margin: 0 0 .9rem; text-wrap: balance; }
+  .sheet h2 { font-weight: 600; font-size: 1.15rem; margin: 1.9rem 0 .35rem; }
+  .sheet p { margin: 0 0 .8rem; }
+  .sheet .text a { text-underline-offset: .2em; }
+  .sheet .date { margin: 2.2rem 0 0; font-size: .95rem; color: rgba(58,47,42,.72); }
+  @media (min-width: 781px) { .sheet .text { padding-left: 2.6rem; padding-right: 2.6rem; } }
+  @media (prefers-reduced-motion: reduce) { .sheet, .sheet .panel, .sheet.up .panel { transition: none; } }
+
   /* view */
   #view { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; overflow: hidden; overflow: clip; }
   /* the whole bouquet always fits the window: its height is set outright
@@ -220,7 +290,8 @@
       <div class="share" id="linkrow" hidden>
         <div class="link"><output id="link"></output><button id="copy" type="button">Copy link</button></div>
         <!-- choices that travel inside the link -->
-        <div class="tray">
+        <div class="tray" id="lookpanel" tabindex="-1">
+          <div class="panelhead"><h2>Change the look</h2><button type="button" class="shut" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
           <div class="seg" id="amount" role="group" aria-label="How many flowers"><button type="button" data-size="0" aria-pressed="false">Fewer</button><button type="button" data-size="1" aria-pressed="true">Usual</button><button type="button" data-size="2" aria-pressed="false">More</button></div>
           <span class="rule" aria-hidden="true"></span>
           <div class="seg" id="style" role="group" aria-label="Style"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div>
@@ -228,7 +299,8 @@
         </div>
         <!-- send it straight into an app. Only app links (whatsapp:, tg: …) and the
              phone's own share sheet: none of these sends the words to a web server first -->
-        <div class="send" id="send">
+        <div class="send" id="sendpanel" tabindex="-1">
+          <div class="panelhead"><h2>Send it to someone</h2><button type="button" class="shut" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
           <span>Send with</span>
           <a id="s-wa" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg>WhatsApp</a>
           <a id="s-tg" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.3M21 4l-3 16-9-6.7M21 4L9 13.3V19l3-3.5"/></svg>Telegram</a>
@@ -236,12 +308,19 @@
           <a id="s-sms" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 17l-2 3 5-3"/></svg>Messages</a>
           <a id="s-mail" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</a>
           <button type="button" id="s-more" class="app" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>More…</button>
+          <button type="button" class="copybig" id="copybig">Copy link</button>
         </div>
       </div>
       <p class="chosen" id="chosen" hidden></p>
       <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach our server.</p>
     </div>
     <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will appear here.</div></div>
+    <!-- phones: the finished bouquet fills the screen, with these on top of it -->
+    <button type="button" class="bigtop" id="editwords">‹ Edit words</button>
+    <div class="bigbar" id="bigbar" tabindex="-1"><p class="names" id="bignames"></p>
+      <button type="button" id="opensend">Send it to someone</button>
+      <button type="button" class="plain" id="openlook">Change the look</button></div>
+    <div class="dim" id="dim"></div>
   </main>
 
   <footer class="by" hidden><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a><a href="/privacy">Privacy</a></footer>
@@ -270,6 +349,7 @@
 <script src="/alive.js"></script>
 <script src="/vendor/fflate/fflate.min.js"></script>
 <script src="/app.js"></script>
+<script src="/sheet.js"></script>
 <script src="/visits.js"></script>
 </body>
 </html>
