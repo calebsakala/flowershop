@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,10 @@
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<script src="/lang.js"></script>
 <style>
+  [dir="rtl"] .turn { display: inline-block; transform: scaleX(-1); }
+  .translating body { visibility: hidden; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #f7efe6; color: #3a2f2a; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 1.1rem; line-height: 1.6; -webkit-text-size-adjust: 100%; }
   main { max-width: 38rem; margin: 0 auto; padding: 1.2rem 1.4rem 4rem; }
@@ -25,35 +28,35 @@
 </head>
 <body>
 <main>
-  <a class="back" href="/">← Make a bouquet</a>
-  <h1>Your message is never stored.</h1>
-  <p>It never even reaches this website's server. There is no account and no database of messages.</p>
+  <a class="back" href="/"><span aria-hidden="true" class="turn">←</span>&nbsp;<span data-t="privacy:make">Make a bouquet</span></a>
+  <h1 data-t="privacy:saved">Your message is never stored.</h1>
+  <p data-t="privacy:server">It never even reaches this website's server. There is no account and no database of messages.</p>
 
-  <h2>How your message stays private</h2>
-  <p>Think of your link as an envelope. The address is on the outside, and your note is sealed inside.</p>
+  <h2 data-t="privacy:how">How your message stays private</h2>
+  <p data-t="privacy:envelope">Think of your link as an envelope. The address is on the outside, and your note is sealed inside.</p>
   <ol>
-    <li><strong>You write.</strong> Your words stay in your browser. Nothing you type is sent anywhere.</li>
-    <li><strong>Your browser seals the envelope.</strong> It tucks your note into the end of the link, after the # sign.</li>
-    <li><strong>They open the link.</strong> The whole link is in their address bar, but that's on their phone, not on this website's server. To get the flowers, their browser sends the server only the part before the #. Every browser works this way.</li>
-    <li><strong>Their phone unfolds the note.</strong> The page reads your words from the address bar, right there on their phone, and never sends them anywhere.</li>
+    <li data-t="privacy:write"><strong>You write.</strong> Your words stay in your browser. Nothing you type is sent anywhere.</li>
+    <li data-t="privacy:seal"><strong>Your browser seals the envelope.</strong> It tucks your note into the end of the link, after the # sign.</li>
+    <li data-t="privacy:open"><strong>They open the link.</strong> The whole link is in their address bar, but that's on their phone, not on this website's server. To get the flowers, their browser sends the server only the part before the #. Every browser works this way.</li>
+    <li data-t="privacy:unfold"><strong>Their phone unfolds the note.</strong> The page reads your words from the address bar, right there on their phone, and never sends them anywhere.</li>
   </ol>
-  <p>So this website can't store your message, lose it or leak it, because it never has it.</p>
-  <p><strong>You can check.</strong> Take a bouquet link, delete the # and everything after it, and open what's left. The flowers still appear, but the note is gone. That shorter link is all the server ever gets.</p>
-  <p>Anyone you give the whole link to can open the envelope, and the app you send it with may be able to see inside too. Share your bouquets the way you would share your words.</p>
+  <p data-t="privacy:never">So this website can't store your message, lose it or leak it, because it never has it.</p>
+  <p data-t="privacy:check"><strong>You can check.</strong> Take a bouquet link, delete the # and everything after it, and open what's left. The flowers still appear, but the note is gone. That shorter link is all the server ever gets.</p>
+  <p data-t="privacy:share">Anyone you give the whole link to can open the envelope, and the app you send it with may be able to see inside too. Share your bouquets the way you would share your words.</p>
 
-  <h2>How the flowers are chosen</h2>
-  <p>No AI reads your message, and nothing looks at what it means. It isn't searched for words like “love” or “sorry”.</p>
-  <p>Your browser scrambles the message into a short code, and the code picks the flowers, a bit like rolling dice. The one difference is that the same words always roll the same bouquet. Any match between your message and its flowers is a happy accident.</p>
-  <p>That code is in the link too and, unlike your words, it is sent to the server when the link is opened. It doesn't contain your words, though someone who guessed your exact message could check their guess against it.</p>
+  <h2 data-t="privacy:chosen">How the flowers are chosen</h2>
+  <p data-t="privacy:noAI">No AI reads your message, and nothing looks at what it means. It isn't searched for words like “love” or “sorry”.</p>
+  <p data-t="privacy:dice">Your browser scrambles the message into a short code, and the code picks the flowers, a bit like rolling dice. The one difference is that the same words always roll the same bouquet. Any match between your message and its flowers is a happy accident.</p>
+  <p data-t="privacy:code">That code is in the link too and, unlike your words, it is sent to the server when the link is opened. It doesn't contain your words, though someone who guessed your exact message could check their guess against it.</p>
 
-  <h2>What does get counted</h2>
-  <p>This website uses Vercel Web Analytics, without cookies, to see how it's doing. That counts how many bouquets are being made, how many are being opened, and how often people send some back. It also shows roughly where in the world people are, what kind of device and browser they use, and which site sent them here.</p>
-  <p>It never shows who is writing to whom. Your message, both your names and the bouquet's code are left out before anything is sent to it.</p>
-  <p>The website is hosted by Vercel. Like any web host, it handles technical details such as your IP address in order to send you the page.</p>
+  <h2 data-t="privacy:counted">What does get counted</h2>
+  <p data-t="privacy:counts">This website uses Vercel Web Analytics, without cookies, to see how it's doing. That counts how many bouquets are being made, how many are being opened, and how often people send some back. It also shows roughly where in the world people are, what kind of device and browser they use, and which site sent them here.</p>
+  <p data-t="privacy:whom">It never shows who is writing to whom. Your message, both your names and the bouquet's code are left out before anything is sent to it.</p>
+  <p data-t="privacy:host">The website is hosted by Vercel. Like any web host, it handles technical details such as your IP address in order to send you the page.</p>
 
-  <h2>Questions</h2>
-  <p>Ask me <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener">on LinkedIn</a>.</p>
-  <p class="date">Last updated 28 December 2026</p>
+  <h2 data-t="privacy:questions">Questions</h2>
+  <p data-t="privacy:ask">Ask me <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener">on LinkedIn</a>.</p>
+  <p class="date" data-t="privacy:updated" data-date="2026-12-28">Last updated 28 December 2026</p>
 </main>
 </body>
 </html>

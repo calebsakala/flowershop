@@ -1124,6 +1124,9 @@
     return { svg, bg: pal.bg, dark: !!pal.dark, names, meanings, theme: theme.key, palette: pal.name, uid, layout };
   }
 
-  const Bouquet = { render, prefix, papers: PAPERS, assetBase: '/assets/' };
+  // what each flower stands for, by name (translations.js reads this)
+  const meanings = { ...Object.fromEntries(Object.values(KINDS).map((k) => [k.name, k.meaning])), ...FILLER_MEANING };
+
+  const Bouquet = { render, prefix, papers: PAPERS, meanings, assetBase: '/assets/' };
   global.Bouquet = Bouquet;
 })(typeof window !== 'undefined' ? window : globalThis);

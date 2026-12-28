@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- made from index.html by cards.js: change that one instead -->
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,7 @@
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<script src="/lang.js"></script>
 <style>
   :root { --bg: #f7efe6; --ink: #3a2f2a; --soft: rgba(58,47,42,.6); --line: rgba(58,47,42,.18); }
   * { box-sizing: border-box; }
@@ -66,10 +67,22 @@
   .makebtn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 52px; margin-top: .8rem; font-size: 1.05rem; }
   .makebtn:disabled { opacity: .35; cursor: default; }
   .tagfield { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; color: var(--soft); font-size: .9rem; }
-  .taginput { display: inline-flex; align-items: center; gap: .2rem; padding-left: 1.3rem; background: #fffaf2; color: #6e625b; font-style: italic;
+  .taginput { display: inline-flex; align-items: center; gap: .2rem; padding-inline-start: 1.3rem; background: #fffaf2; color: #6e625b; font-style: italic;
     clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); border-radius: 0 10px 10px 0; box-shadow: inset 0 0 0 1px var(--line); }
   .taginput input { width: 9.5rem; min-height: 44px; padding: 0 .7rem 0 .2rem; border: 0; background: none; font: inherit; font-size: 1rem; font-style: italic; color: #3a2f2a; outline: none; }
   .taginput:focus-within { box-shadow: inset 0 0 0 1.5px #6e625b; }
+  [dir="rtl"] .taginput { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); border-radius: 10px 0 0 10px; }
+  [dir="rtl"] .bigtop i { display: inline-block; transform: scaleX(-1); }
+  .bigtop i { font-style: normal; }
+  .taginput > span { white-space: nowrap; }
+  .link output, .tag svg { direction: ltr; }
+  .translating body { visibility: hidden; }
+  .upright body, .upright body * { font-style: normal !important; letter-spacing: normal !important; }
+  /* the language menu, in the footer */
+  #language { field-sizing: content; appearance: none; -webkit-appearance: none; min-height: 44px; max-width: 11rem; padding: 0 1.1rem 0 0; border: 0; border-radius: 0; font: inherit; font-size: 1rem; color: inherit; cursor: pointer; text-overflow: ellipsis;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23826f64' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right center; }
+  [dir="rtl"] #language { padding: 0 0 0 1.1rem; background-position: left center; }
+  #language option { color: #3a2f2a; background: #fffaf2; }
   .bouquet > .tag { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .bouquet > .tag svg { overflow: visible; }
   .tag .string { fill: none; stroke: rgba(58,47,42,.55); stroke-width: 2; }
@@ -111,7 +124,7 @@
     #compose textarea { height: clamp(76px, 100svh - 25rem, 190px); padding: .7rem .9rem; }
     #compose .tagfield { margin-top: .5rem; }
     #compose .makebtn { min-height: 48px; margin-top: .5rem; }
-    #compose .note { margin-top: .6rem; font-size: .84rem; line-height: 1.4; }
+    #compose .note { margin-top: .5rem; font-size: .82rem; line-height: 1.36; }
   }
   @media (min-width: 781px) and (max-height: 740px) {
     .by { height: 3rem; }
@@ -128,7 +141,7 @@
     body.big #compose #preview { position: fixed; z-index: 3; inset: 0 0 calc(var(--bar, 14rem) - 5rem); justify-self: stretch; align-self: stretch; width: 100%; max-width: none; height: auto; max-height: none; aspect-ratio: auto; background: var(--bg); }
     body.big #preview .liveview { border-radius: 0; }
     body.big::before { content: ""; position: fixed; inset: 0; z-index: 2; background: #2c2420; }
-    body.big .bigtop { display: block; position: fixed; z-index: 4; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
+    body.big .bigtop { display: block; position: fixed; z-index: 4; inset-inline-start: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: 44px; background: #fffaf2; color: #3a2f2a; box-shadow: 0 1px 8px rgba(40,28,22,.14); font-size: 1rem; }
     body.big .bigbar { display: grid; gap: .7rem; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 5.2rem 1.25rem calc(.8rem + env(safe-area-inset-bottom)); outline: none; pointer-events: none;
       background: linear-gradient(transparent, #2c2420 4.7rem); color: #fff6ea; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
     .bigbar > * { pointer-events: auto; }
@@ -146,7 +159,7 @@
     body.panel-look .tray, body.panel-send .send { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2,.85,.25,1); }
     .panelhead { display: flex; align-items: center; justify-content: space-between; flex: 0 0 100%; grid-column: 1 / -1; }
     .panelhead h2 { font-weight: 400; font-size: 1.4rem; margin: 0; color: #3a2f2a; }
-    .panelhead .shut { width: 44px; height: 44px; margin-right: -12px; padding: 0; display: grid; place-items: center; background: none; color: #3a2f2a; }
+    .panelhead .shut { width: 44px; height: 44px; margin-inline-end: -12px; padding: 0; display: grid; place-items: center; background: none; color: #3a2f2a; }
     body.big .tray { gap: .8rem; }
     body.big .tray .rule { display: none; }
     body.big .tray .seg { flex: 0 0 100%; padding: 4px; border-radius: 999px; background: rgba(58,47,42,.08); }
@@ -177,13 +190,13 @@
   .sheet.up .panel { transform: none; transition: transform .52s cubic-bezier(.2,.85,.25,1); }
   .sheet .grip { flex: none; position: relative; height: 60px; cursor: grab; }
   .sheet .grip i { position: absolute; left: 50%; top: 11px; width: 42px; height: 4px; margin-left: -21px; border-radius: 2px; background: rgba(58,47,42,.25); }
-  .sheet .grip button { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; color: inherit; }
+  .sheet .grip button { position: absolute; inset-inline-end: 10px; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; color: inherit; }
   .sheet .text { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; padding: 0 1.6rem calc(2.4rem + env(safe-area-inset-bottom)); font-size: 1.08rem; line-height: 1.6; }
   .sheet h1 { font-size: clamp(1.9rem, 6.5vw, 2.5rem); line-height: 1.15; margin: 0 0 .9rem; text-wrap: balance; }
   .sheet h2 { font-weight: 600; font-size: 1.15rem; margin: 1.9rem 0 .35rem; }
   .sheet p { margin: 0 0 .8rem; }
-  .sheet ol { margin: 0 0 .8rem; padding-left: 1.4rem; }
-  .sheet li { margin: 0 0 .5rem; padding-left: .2rem; }
+  .sheet ol { margin: 0 0 .8rem; padding-inline-start: 1.4rem; }
+  .sheet li { margin: 0 0 .5rem; padding-inline-start: .2rem; }
   .sheet .text a { text-underline-offset: .2em; }
   .sheet .date { margin: 2.2rem 0 0; font-size: .95rem; color: rgba(58,47,42,.72); }
   @media (min-width: 781px) { .sheet .text { padding-left: 2.6rem; padding-right: 2.6rem; } }
@@ -317,68 +330,68 @@
 </head>
 <body>
   <!-- who made it: above and below the page where bouquets are made, never on a bouquet someone receives -->
-  <header class="by" hidden><span>Built by <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a></span></header>
+  <header class="by" hidden><span><span data-t="built">Built by</span> <a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a></span></header>
   <main id="compose" hidden>
     <div class="words">
-      <h1 id="title">Say it with flowers.</h1>
-      <p class="lede" id="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
-      <textarea id="msg" placeholder="Write your message…" autofocus></textarea>
-      <label class="tagfield"><span>Write on the tag</span><span class="taginput"><span>from</span><input id="from" maxlength="24" placeholder="your name" autocomplete="name"></span></label>
-      <button type="button" id="make" class="makebtn" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-1-2.6 1-4.3 2.4-3.2 1.3 1.1.3 3.5-2.4 3.2zM14.2 9c2.6-1 4.3 1 3.2 2.4-1.1 1.3-3.5.3-3.2-2.4zM12 11.2c1 2.6-1 4.3-2.4 3.2-1.3-1.1-.3-3.5 2.4-3.2zM9.8 9C7.2 10 5.5 8 6.6 6.6 7.7 5.3 10.1 6.3 9.8 9zM12 11.5V21M12 17c-2-.2-3.5-1.3-4-3"/></svg><span id="makelabel">Create bouquet</span></button>
+      <h1 id="title" data-t="h1">Say it with flowers.</h1>
+      <p class="lede" id="lede" data-t="lede">Write something to someone. Your words become a bouquet that exists for that message alone.</p>
+      <textarea id="msg" placeholder="Write your message…" data-attr="placeholder:ph" dir="auto" autofocus></textarea>
+      <label class="tagfield"><span data-t="onTag">Write on the tag</span><span class="taginput"><span data-t="from">from</span><input id="from" maxlength="24" placeholder="your name" data-attr="placeholder:yourName" autocomplete="name"></span></label>
+      <button type="button" id="make" class="makebtn" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-1-2.6 1-4.3 2.4-3.2 1.3 1.1.3 3.5-2.4 3.2zM14.2 9c2.6-1 4.3 1 3.2 2.4-1.1 1.3-3.5.3-3.2-2.4zM12 11.2c1 2.6-1 4.3-2.4 3.2-1.3-1.1-.3-3.5 2.4-3.2zM9.8 9C7.2 10 5.5 8 6.6 6.6 7.7 5.3 10.1 6.3 9.8 9zM12 11.5V21M12 17c-2-.2-3.5-1.3-4-3"/></svg><span id="makelabel" data-t="create">Create bouquet</span></button>
       <div class="share" id="linkrow" hidden>
-        <div class="link"><output id="link"></output><button id="copy" type="button">Copy link</button></div>
+        <div class="link"><output id="link"></output><button id="copy" type="button" data-t="copy">Copy link</button></div>
         <!-- choices that travel inside the link -->
         <div class="tray" id="lookpanel" tabindex="-1">
-          <div class="panelhead"><h2>Change the look</h2><button type="button" class="shut" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-          <div class="seg" id="amount" role="group" aria-label="How many flowers"><button type="button" data-size="0" aria-pressed="false">Fewer</button><button type="button" data-size="1" aria-pressed="true">Usual</button><button type="button" data-size="2" aria-pressed="false">More</button></div>
+          <div class="panelhead"><h2 data-t="look">Change the look</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+          <div class="seg" id="amount" role="group" aria-label="How many flowers" data-attr="aria-label:howMany"><button type="button" data-size="0" aria-pressed="false" data-t="few">Fewer</button><button type="button" data-size="1" aria-pressed="true" data-t="usual">Usual</button><button type="button" data-size="2" aria-pressed="false" data-t="many">More</button></div>
           <span class="rule" aria-hidden="true"></span>
-          <div class="seg" id="style" role="group" aria-label="Style"><button type="button" data-style="real" aria-pressed="true">Realistic</button><button type="button" data-style="ink" aria-pressed="false">Ink</button></div>
-          <div class="paperrow"><span id="paperlabel">Paper</span><div class="swatches" id="papers" role="group" aria-labelledby="paperlabel"></div></div>
+          <div class="seg" id="style" role="group" aria-label="Style" data-attr="aria-label:style"><button type="button" data-style="real" aria-pressed="true" data-t="real">Realistic</button><button type="button" data-style="ink" aria-pressed="false" data-t="ink">Ink</button></div>
+          <div class="paperrow"><span id="paperlabel" data-t="paper">Paper</span><div class="swatches" id="papers" role="group" aria-labelledby="paperlabel"></div></div>
         </div>
         <!-- send it straight into an app. Only app links (whatsapp:, tg: …) and the
              phone's own share sheet: none of these sends the words to a web server first -->
         <div class="send" id="sendpanel" tabindex="-1">
-          <div class="panelhead"><h2>Send it to someone</h2><button type="button" class="shut" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-          <span>Send with</span>
+          <div class="panelhead"><h2 data-t="send">Send it to someone</h2><button type="button" class="shut" aria-label="Close" data-attr="aria-label:close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+          <span data-t="sendWith">Send with</span>
           <a id="s-wa" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg>WhatsApp</a>
           <a id="s-tg" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.3M21 4l-3 16-9-6.7M21 4L9 13.3V19l3-3.5"/></svg>Telegram</a>
           <a id="s-fb" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M7.5 13.5l3-3 2.2 2 3.3-3"/></svg>Messenger</a>
-          <a id="s-sms" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 17l-2 3 5-3"/></svg>Messages</a>
-          <a id="s-mail" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</a>
-          <button type="button" id="s-more" class="app" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>More…</button>
-          <button type="button" class="copybig" id="copybig">Copy link</button>
+          <a id="s-sms" class="app phone"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 17l-2 3 5-3"/></svg><span data-t="messages">Messages</span></a>
+          <a id="s-mail" class="app"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-t="email">Email</span></a>
+          <button type="button" id="s-more" class="app" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-t="more">More…</span></button>
+          <button type="button" class="copybig" id="copybig" data-t="copy">Copy link</button>
         </div>
       </div>
       <p class="chosen" id="chosen" hidden></p>
-      <p class="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website's server.</p>
+      <p class="note" data-t="note">They tap the bouquet to unfold your note. Your words travel inside the link itself and never reach this website's server.</p>
     </div>
-    <div class="bouquet" id="preview"><div class="placeholder">Your bouquet will appear here.</div></div>
+    <div class="bouquet" id="preview"><div class="placeholder" data-t="empty">Your bouquet will appear here.</div></div>
     <!-- phones: the finished bouquet fills the screen, with these on top of it -->
-    <button type="button" class="bigtop" id="editwords">‹ Edit words</button>
+    <button type="button" class="bigtop" id="editwords"><i aria-hidden="true">‹</i> <span data-t="edit">Edit words</span></button>
     <div class="bigbar" id="bigbar" tabindex="-1"><p class="names" id="bignames"></p>
-      <button type="button" id="opensend">Send it to someone</button>
-      <button type="button" class="plain" id="openlook">Change the look</button></div>
+      <button type="button" id="opensend" data-t="send">Send it to someone</button>
+      <button type="button" class="plain" id="openlook" data-t="look">Change the look</button></div>
     <div class="dim" id="dim"></div>
   </main>
 
-  <footer class="by" hidden><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a><a href="/privacy">Privacy</a></footer>
+  <footer class="by" hidden><a href="https://www.linkedin.com/in/calebsakala" target="_blank" rel="noopener" aria-label="Caleb Sakala on LinkedIn">Caleb Sakala</a><select id="language" aria-label="Language" data-attr="aria-label:language"></select><a href="/privacy" data-t="privacy">Privacy</a></footer>
 
   <main id="view" hidden>
     <div class="bouquet" id="stage"></div>
     <footer>
-      <p class="hint" id="hint" hidden><span>Someone left you a note</span>
-        <button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> Read it</button></p>
+      <p class="hint" id="hint" hidden><span data-t="hint">Someone left you a note</span>
+        <button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-t="read">Read it</span></button></p>
       <div class="about"><p class="names" id="names"></p>
-        <a class="make sendback" href="/">Send your own →</a></div>
+        <a class="make sendback" href="/"><span data-t="own">Send your own</span> →</a></div>
     </footer>
   </main>
 
   <div id="reveal" hidden>
     <div class="wash" id="wash"></div>
     <article class="paper" id="paper">
-      <div class="scroll"><p class="words" id="words"></p>
+      <div class="scroll"><p class="words" id="words" dir="auto"></p>
       <p class="sign" id="sign"></p></div>
-      <div class="again"><a class="sendback" href="/">Send your own →</a><button type="button" id="back">See the flowers</button></div>
+      <div class="again"><a class="sendback" href="/"><span data-t="own">Send your own</span> →</a><button type="button" id="back" data-t="flowers">See the flowers</button></div>
     </article>
   </div>
 
